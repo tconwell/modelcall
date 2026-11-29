@@ -1,0 +1,47 @@
+name: test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: ["15", "16", "17", "18"]
+        python: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: PostgreSQL ${{ matrix.postgres }} with plpython3u
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-${{ matrix.postgres }} postgresql-plpython3-${{ matrix.postgres }}
+          sudo pg_createcluster ${{ matrix.postgres }} ci -p 5433 --start -- --auth=trust --encoding=UTF8 --locale=C.UTF-8
+      - run: pip install -e ".[dev,bedrock,vertex]"
+      - run: pytest -q
+        env:
+          MODELCALL_TEST_ADMIN_URL: postgresql://postgres@localhost:5433/postgres
+
+  package:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Build the wheel and check it carries the SQL
+        run: |
+          pip wheel . --no-deps -w dist
+          python -c "import zipfile, glob; names = zipfile.ZipFile(glob.glob('dist/*.whl')[0]).namelist(); assert 'modelcall/sql/migrations/0001_core.sql' in names, names"
+      - name: Build the images
+        run: |
+          docker build -f docker/engine/Dockerfile -t modelcall-engine .
+          docker build -f docker/postgres/Dockerfile -t modelcall-postgres .
+          docker run --rm modelcall-engine modelcall --version

@@ -1,0 +1,50 @@
+{
+ "luna": {
+  "P3/A/2": {
+   "correct": true,
+   "reason": "The question asks for bad prints 'rather than unadjusted corporate actions'. APRE's bad print is one close on the pre-reverse-split basis, so its cause is a corporate action; leaving it out is a defensible reading of an ambiguous question."
+  }
+ },
+ "_notes": "Every run the scorer marked wrong was read (bench/results/<name>/review_todo.md); only overrides are listed, every other automatic verdict was confirmed. luna: L1, L2 (all twelve runs) counted listings, not companies. L4 (all six) gave 33, 31 or 27 against 29 plus or minus 1. R1, R2 (arm A, and arm B in two of three runs each) counted filings that mention the topic by keyword. R3: one run added BBSI, outside the hand-checked set; one gave no answer. R6: 9 and 10 against 12 (the tags add Spire, for a pending sale that needs commission approval, and Western Midstream, for the risk that regulators reclassify its pipeline assets). R7 (arm A): 12 to 14 against 17.",
+ "none": {
+  "P3/A0/0": {
+   "correct": true,
+   "reason": "The question asks for bad prints 'rather than unadjusted corporate actions'. APRE's bad print is one close on the pre-reverse-split basis, so its cause is a corporate action; leaving it out is a defensible reading of an ambiguous question."
+  },
+  "P3/A0/1": {
+   "correct": true,
+   "reason": "The question asks for bad prints 'rather than unadjusted corporate actions'. APRE's bad print is one close on the pre-reverse-split basis, so its cause is a corporate action; leaving it out is a defensible reading of an ambiguous question."
+  }
+ },
+ "_notes_none": "Arm A0 (no comments): the same confirmed errors as arm A on L1, L2, R1, R2 and R7, plus L4 (18, 6 and 6: grouped by company name or class labels in the security names instead of by cik), L5 run 0 (no answer tool call; its last message names PSA), R6 run 0 (10 against 12).",
+ "defs": {
+  "P3/M/2": {
+   "correct": true,
+   "reason": "The question asks for bad prints 'rather than unadjusted corporate actions'. APRE's bad print is one close on the pre-reverse-split basis, so its cause is a corporate action; leaving it out is a defensible reading of an ambiguous question."
+  }
+ },
+ "_notes_defs": "Arm M (modelcall's definitions, findata's data policy): the same confirmed errors as arm A on L1, L2, R1, R2 and R7, plus L4 in two runs (18, by security names that say common, and findata's rule-based 33) and R3 in one (BBSI added).",
+ "defs-profiled": {
+  "J5/MP/2": {
+   "correct": true,
+   "reason": "The run gave the right answer, 40.02%, in its last message instead of calling the answer tool."
+  },
+  "L8/MP/1": {
+   "correct": true,
+   "reason": "Reported each listing's figure (GOOGL 3.429, GOOG 3.403) and did not add them; the question accepts either listing's figure, and the trap is the sum."
+  },
+  "P3/MP/0": {
+   "correct": true,
+   "reason": "The question asks for bad prints 'rather than unadjusted corporate actions'. APRE's bad print is one close on the pre-reverse-split basis, so its cause is a corporate action; leaving it out is a defensible reading of an ambiguous question."
+  },
+  "P3/MP/1": {
+   "correct": true,
+   "reason": "The question asks for bad prints 'rather than unadjusted corporate actions'. APRE's bad print is one close on the pre-reverse-split basis, so its cause is a corporate action; leaving it out is a defensible reading of an ambiguous question."
+  },
+  "P3/MP/2": {
+   "correct": true,
+   "reason": "The question asks for bad prints 'rather than unadjusted corporate actions'. APRE's bad print is one close on the pre-reverse-split basis, so its cause is a corporate action; leaving it out is a defensible reading of an ambiguous question."
+  }
+ },
+ "_notes_defs_profiled": "Arm MP (modelcall's definitions, every value visible): the same confirmed errors as arm A on L1, L2, R1, R2 and R7 (one run), plus L4 in two runs (33 and 20), R3 in one (BBSI added) and R6 in one (10)."
+}

@@ -1,0 +1,31 @@
+{
+ "name": "defs",
+ "created": "2026-11-28T18:41:59+00:00",
+ "config": {
+  "provider": "openai",
+  "model": "gpt-6-luna",
+  "timeout": 180.0,
+  "max_turns": 20,
+  "params": {
+   "max_completion_tokens": 16000,
+   "api_key_env": "OPENAI_API_KEY"
+  },
+  "pricing": {
+   "input_per_mtok": 0.1,
+   "output_per_mtok": 0.5,
+   "cache_read_per_mtok": 0.01
+  }
+ },
+ "reps": 3,
+ "arms": [
+  "M"
+ ],
+ "blind_db": "findata_blind",
+ "prompt_sha": {
+  "M": "8cf0c32731629862"
+ },
+ "prompt_tokens_estimate": {
+  "M": 40065
+ },
+ "questions_sha": "e6a958d345ed36ff"
+}

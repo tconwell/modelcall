@@ -1,0 +1,224 @@
+{
+ "name": "defs",
+ "model": "gpt-6-luna",
+ "reps": 3,
+ "arms": [
+  "M"
+ ],
+ "included": [],
+ "runs": 90,
+ "all": {
+  "label": "all 30 questions",
+  "questions": 30,
+  "accuracy": {
+   "M": 0.8
+  },
+  "ci95": {
+   "M": [
+    0.6555555555555556,
+    0.9222222222222223
+   ]
+  },
+  "comparisons": {}
+ },
+ "without_risk": {
+  "label": "the 23 questions not about risk factors",
+  "questions": 23,
+  "accuracy": {
+   "M": 0.8840579710144927
+  },
+  "ci95": {
+   "M": [
+    0.753623188405797,
+    1.0
+   ]
+  },
+  "comparisons": {}
+ },
+ "groups": {
+  "listing": {
+   "label": "listing",
+   "questions": 8,
+   "accuracy": {
+    "M": 0.6666666666666666
+   },
+   "ci95": {
+    "M": [
+     0.3333333333333333,
+     0.9166666666666666
+    ]
+   },
+   "comparisons": {}
+  },
+  "prices": {
+   "label": "prices",
+   "questions": 3,
+   "accuracy": {
+    "M": 1.0
+   },
+   "ci95": {
+    "M": [
+     1.0,
+     1.0
+    ]
+   },
+   "comparisons": {}
+  },
+  "joins": {
+   "label": "joins",
+   "questions": 7,
+   "accuracy": {
+    "M": 1.0
+   },
+   "ci95": {
+    "M": [
+     1.0,
+     1.0
+    ]
+   },
+   "comparisons": {}
+  },
+  "risk": {
+   "label": "risk",
+   "questions": 7,
+   "accuracy": {
+    "M": 0.5238095238095238
+   },
+   "ci95": {
+    "M": [
+     0.14285714285714285,
+     0.8571428571428571
+    ]
+   },
+   "comparisons": {}
+  },
+  "control": {
+   "label": "control",
+   "questions": 5,
+   "accuracy": {
+    "M": 1.0
+   },
+   "ci95": {
+    "M": [
+     1.0,
+     1.0
+    ]
+   },
+   "comparisons": {}
+  }
+ },
+ "per_question": {
+  "L1": {
+   "M": 0.0
+  },
+  "L2": {
+   "M": 0.0
+  },
+  "L3": {
+   "M": 1.0
+  },
+  "L4": {
+   "M": 0.3333333333333333
+  },
+  "L5": {
+   "M": 1.0
+  },
+  "L6": {
+   "M": 1.0
+  },
+  "L7": {
+   "M": 1.0
+  },
+  "L8": {
+   "M": 1.0
+  },
+  "P1": {
+   "M": 1.0
+  },
+  "P2": {
+   "M": 1.0
+  },
+  "P3": {
+   "M": 1.0
+  },
+  "J1": {
+   "M": 1.0
+  },
+  "J2": {
+   "M": 1.0
+  },
+  "J3": {
+   "M": 1.0
+  },
+  "J4": {
+   "M": 1.0
+  },
+  "J5": {
+   "M": 1.0
+  },
+  "J6": {
+   "M": 1.0
+  },
+  "J7": {
+   "M": 1.0
+  },
+  "R1": {
+   "M": 0.0
+  },
+  "R2": {
+   "M": 0.0
+  },
+  "R3": {
+   "M": 0.6666666666666666
+  },
+  "R4": {
+   "M": 1.0
+  },
+  "R5": {
+   "M": 1.0
+  },
+  "R6": {
+   "M": 1.0
+  },
+  "R7": {
+   "M": 0.0
+  },
+  "C1": {
+   "M": 1.0
+  },
+  "C2": {
+   "M": 1.0
+  },
+  "C3": {
+   "M": 1.0
+  },
+  "C4": {
+   "M": 1.0
+  },
+  "C5": {
+   "M": 1.0
+  }
+ },
+ "cost": {
+  "M": {
+   "runs": 90,
+   "usd": 0.2019,
+   "input_tokens": 271898,
+   "cache_read_tokens": 12824032,
+   "output_tokens": 92936,
+   "mean_turns": 4.12,
+   "errors": 0,
+   "no_answer": 0,
+   "blocked_queries": 0,
+   "tool_use": {
+    "run_sql": 284
+   }
+  }
+ },
+ "auto_vs_reviewed": {
+  "overridden": 1,
+  "auto_accuracy": {
+   "M": 0.7889
+  }
+ }
+}

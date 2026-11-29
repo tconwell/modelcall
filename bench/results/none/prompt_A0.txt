@@ -1,0 +1,914 @@
+You are a data analyst. Answer the question about findata, a PostgreSQL 18 research database of SEC filings, Nasdaq listings and prices, market analytics and FRED macro series.
+
+Use the tools to look at the data and run read-only SQL (one statement per call; results show at most 50 rows, so aggregate in SQL). Check your answer against the data before giving it. When you have it, call the answer tool once with the value (a number, a string, or a list of strings, as the question asks), its unit, the SQL that produced it, and short notes. Give numbers in the unit the question asks for, as plain numbers. If the data cannot answer the question exactly, give your best answer and say why in the notes.
+
+The catalog of the database follows: schemas, tables and views, columns with their types, and the comments the database's owner wrote on them.
+
+labels.risk_factors_pilot (table)
+  factor_id integer
+  accession text
+  cik text
+  ticker text
+  sector text
+  ordinal integer
+  group_heading text
+  heading text
+  body text
+  heading_hash text
+
+market.benchmark_quotes (table)
+  symbol text
+  quote_date date
+  close numeric
+  volume bigint
+  date_modified timestamp with time zone
+
+market.betas (table)
+  ticker text
+  as_of date
+  spec text
+  cik text
+  is_month_end boolean
+  data_through date
+  observations integer
+  beta double precision
+  standard_error double precision
+  r_squared double precision
+  alpha double precision
+  beta_vasicek double precision
+  shrinkage_group text
+  beta_blume double precision
+  beta_down double precision
+  beta_dimson double precision
+  volatility double precision
+  residual_volatility double precision
+  max_drawdown double precision
+  flags text[]
+  benchmark text
+  calc_version text
+  date_modified timestamp with time zone
+
+market.betas_latest (view)
+  ticker text
+  as_of date
+  spec text
+  cik text
+  is_month_end boolean
+  data_through date
+  observations integer
+  beta double precision
+  standard_error double precision
+  r_squared double precision
+  alpha double precision
+  beta_vasicek double precision
+  shrinkage_group text
+  beta_blume double precision
+  beta_down double precision
+  beta_dimson double precision
+  volatility double precision
+  residual_volatility double precision
+  max_drawdown double precision
+  flags text[]
+  benchmark text
+  calc_version text
+  date_modified timestamp with time zone
+  company_name text
+  sector text
+  industry text
+
+market.company_listings (view)
+  cik text
+  ticker text
+  sec_ticker text
+  name text
+  security_type text
+  market_cap numeric
+  volume bigint
+  sector text
+  industry text
+  is_current boolean
+  is_primary boolean
+
+market.cycle_sensitivities (table)
+  cik text
+  series_id text
+  lead_quarters integer
+  coefficient double precision
+  standard_error double precision
+  t_stat double precision
+  p_value double precision
+  q_value double precision
+  significant boolean
+  is_best_lead boolean
+  r_squared double precision
+  observations integer
+  first_quarter date
+  last_quarter date
+  calc_version text
+  date_modified timestamp with time zone
+
+market.industry_cohesion (table)
+  group_level text
+  group_name text
+  as_of date
+  is_month_end boolean
+  members integer
+  mean_correlation double precision
+  median_correlation double precision
+  data_through date
+  calc_version text
+  date_modified timestamp with time zone
+
+market.industry_exposures (table)
+  ticker text
+  as_of date
+  cik text
+  is_month_end boolean
+  group_level text
+  group_name text
+  group_size integer
+  observations integer
+  beta_market double precision
+  beta_industry double precision
+  industry_t_stat double precision
+  market_share double precision
+  industry_share double precision
+  specific_share double precision
+  data_through date
+  calc_version text
+  date_modified timestamp with time zone
+
+market.industry_exposures_latest (view)
+  ticker text
+  as_of date
+  cik text
+  is_month_end boolean
+  group_level text
+  group_name text
+  group_size integer
+  observations integer
+  beta_market double precision
+  beta_industry double precision
+  industry_t_stat double precision
+  market_share double precision
+  industry_share double precision
+  specific_share double precision
+  data_through date
+  calc_version text
+  date_modified timestamp with time zone
+  company_name text
+
+market.macro_sensitivities (table)
+  entity_type text
+  entity text
+  as_of date
+  factor text
+  cik text
+  is_month_end boolean
+  coefficient double precision
+  standard_error double precision
+  t_stat double precision
+  p_value double precision
+  q_value double precision
+  significant boolean
+  same_sign_as_previous boolean
+  observations integer
+  r_squared double precision
+  data_through date
+  calc_version text
+  date_modified timestamp with time zone
+
+market.macro_sensitivities_latest (view)
+  entity_type text
+  entity text
+  as_of date
+  factor text
+  cik text
+  is_month_end boolean
+  coefficient double precision
+  standard_error double precision
+  t_stat double precision
+  p_value double precision
+  q_value double precision
+  significant boolean
+  same_sign_as_previous boolean
+  observations integer
+  r_squared double precision
+  data_through date
+  calc_version text
+  date_modified timestamp with time zone
+
+market.peers (table)
+  ticker text
+  as_of date
+  rank integer
+  peer_ticker text
+  cik text
+  peer_cik text
+  is_latest boolean
+  correlation double precision
+  correlation_first_half double precision
+  correlation_second_half double precision
+  observations integer
+  same_industry boolean
+  same_sector boolean
+  data_through date
+  calc_version text
+  date_modified timestamp with time zone
+
+market.peers_latest (view)
+  ticker text
+  as_of date
+  rank integer
+  peer_ticker text
+  cik text
+  peer_cik text
+  is_latest boolean
+  correlation double precision
+  correlation_first_half double precision
+  correlation_second_half double precision
+  observations integer
+  same_industry boolean
+  same_sector boolean
+  data_through date
+  calc_version text
+  date_modified timestamp with time zone
+  company_name text
+  peer_name text
+
+market.price_adjustments (table)
+  ticker text
+  detected_at timestamp with time zone
+  first_changed_date date
+  last_changed_date date
+  changed_days integer
+  price_factor numeric
+  rows_replaced integer
+
+market.price_breaks (table)
+  ticker text
+  break_date date
+  kind text
+  status text
+  price_ratio double precision
+  evidence text
+  source_url text
+  reviewed_on date
+  date_modified timestamp with time zone
+
+market.securities (table)
+  ticker text
+  cik text
+  sec_ticker text
+  quote_symbol text
+  name text
+  security_type text
+  is_primary boolean
+  sector text
+  industry text
+  classified_on date
+  first_seen date
+  last_seen date
+  date_modified timestamp with time zone
+
+nasdaq.company_profile (table)
+  ticker text
+  company_name text
+  symbol text
+  address text
+  phone text
+  industry text
+  sector text
+  region text
+  company_description text
+  company_url text
+  date_modified timestamp with time zone
+
+nasdaq.company_summary (table)
+  ticker text
+  insert_date date
+  exchange text
+  sector text
+  industry text
+  one_year_target numeric
+  today_high_low text
+  share_volume bigint
+  average_volume bigint
+  previous_close numeric
+  fifty_two_week_high_low text
+  market_cap numeric
+  pe_ratio numeric
+  forward_pe_one_year numeric
+  earnings_per_share numeric
+  annualized_dividend numeric
+  ex_dividend_date date
+  dividend_payment_date date
+  dividend_yield numeric
+  date_modified timestamp with time zone
+
+nasdaq.historical_quotes (table)
+  ticker text
+  quote_date date
+  high numeric
+  low numeric
+  open numeric
+  close numeric
+  volume bigint
+  value numeric
+  date_modified timestamp with time zone
+
+nasdaq.key_executives (table)
+  ticker text
+  name text
+  title text
+  insert_date date
+  date_modified timestamp with time zone
+
+nasdaq.nonexistent_tickers (table)
+  ticker text
+  date_modified timestamp with time zone
+
+nasdaq.tickers (table)
+  ticker text
+  name text
+  last_sale numeric
+  net_change numeric
+  percent_change numeric
+  volume bigint
+  market_cap numeric
+  country text
+  ipo_year integer
+  industry text
+  sector text
+  listing_url text
+  date_modified timestamp with time zone
+
+ops.pipeline_errors (table)
+  error_id bigint
+  run_id uuid
+  entity text
+  error_message text
+  occurred_at timestamp with time zone
+
+ops.pipeline_runs (table)
+  run_id uuid
+  pipeline_name text
+  status text
+  started_at timestamp with time zone
+  finished_at timestamp with time zone
+  metrics jsonb
+
+ops.schema_migrations (table)
+  version text
+  sha256 text
+  applied_at timestamp with time zone
+
+portfolio.latest_series_observations (view)
+  provider text
+  series_id text
+  observation_date date
+  observation_value numeric
+  observation_value_text text
+  realtime_start date
+  realtime_end date
+
+portfolio.series_catalog (table)
+  series_id text
+  provider text
+  source_name text
+  dataset text
+  family text
+  title text
+  units text
+  frequency text
+  seasonal_adjustment text
+  observation_start date
+  observation_end date
+  last_updated timestamp with time zone
+  refresh_cadence text
+  endpoint_url text
+  tags text[]
+  notes text
+  metadata_json jsonb
+  date_modified timestamp with time zone
+
+portfolio.series_first_release (view)
+  provider text
+  series_id text
+  observation_date date
+  first_released date
+  first_value numeric
+  latest_value numeric
+  total_revision numeric
+  may_predate_archive boolean
+
+portfolio.series_observations (table)
+  provider text
+  series_id text
+  observation_date date
+  observation_value numeric
+  observation_value_text text
+  realtime_start date
+  realtime_end date
+  date_modified timestamp with time zone
+
+portfolio.series_vintages (table)
+  provider text
+  series_id text
+  observation_date date
+  realtime_start date
+  realtime_end date
+  observation_value numeric
+  observation_value_text text
+  date_modified timestamp with time zone
+
+sec.cik (table)
+  cik10 text
+  cik text
+  entitytype text
+  sic text
+  sicdescription text
+  name text
+  ein text
+  description text
+  website text
+  investorwebsite text
+  category text
+  fiscalyearend text
+  stateofincorporation text
+  stateofincorporationdescription text
+  phone text
+  insidertransactionforownerexists boolean
+  insidertransactionforissuerexists boolean
+  flags text
+  street1 text
+  street2 text
+  city text
+  stateorcountry text
+  zipcode text
+  stateorcountrydescription text
+  date_modified timestamp with time zone
+
+sec.companyfactconcepts (table)
+  cik text
+  entityname text
+  taxonomy text
+  concept text
+  label text
+  description text
+  date_modified timestamp with time zone
+
+sec.companyfactvalues (table)
+  fact_id text
+  cik text
+  entityname text
+  taxonomy text
+  concept text
+  unit text
+  accessionnumber text
+  form text
+  filed date
+  fiscal_year integer
+  fiscal_period text
+  frame text
+  start_date date
+  end_date date
+  fact_value_text text
+  fact_value_numeric numeric
+  fact_json jsonb
+  date_modified timestamp with time zone
+
+sec.dcfinputs (view)
+  cik text
+  company_name text
+  accessionnumber text
+  form text
+  period_end date
+  ttm_basis text
+  revenue numeric
+  revenue_growth_annual numeric
+  operating_margin numeric
+  free_cash_flow numeric
+  owner_cash numeric
+  owner_cash_margin numeric
+  net_debt numeric
+  diluted_shares numeric
+  market_cap numeric
+  enterprise_value numeric
+  fcf_yield numeric
+  owner_cash_yield numeric
+  ev_to_revenue numeric
+
+sec.exchanges (table)
+  cik text
+  exchange text
+  date_modified timestamp with time zone
+
+sec.filingcontent (table)
+  cik text
+  accessionnumber text
+  content text
+  raw_content text
+  content_type text
+  content_tsv tsvector
+  approximate_token_count integer
+  date_modified timestamp with time zone
+
+sec.filingdocuments (table)
+  accessionnumber text
+  documentname text
+  cik text
+  sequence integer
+  documenttype text
+  description text
+  url text
+  sizebytes bigint
+  content text
+  raw_content text
+  content_type text
+  date_modified timestamp with time zone
+
+sec.filingexhibitchecks (table)
+  accessionnumber text
+  checked_at timestamp with time zone
+  documents_found integer
+
+sec.filingitemsectioncoverage (view)
+  cik text
+  accessionnumber text
+  form text
+  parsed_section_count bigint
+  min_confidence numeric
+  avg_confidence numeric
+  parsed_char_count bigint
+  document_char_count integer
+  parsed_char_ratio numeric
+
+sec.filingitemsections (table)
+  cik text
+  accessionnumber text
+  form text
+  itemcode text
+  itemtitle text
+  headingtext text
+  startoffset integer
+  endoffset integer
+  charcount integer
+  candidatecount integer
+  confidence numeric
+  issues text
+  parserversion text
+  content text
+  content_tsv tsvector
+  date_modified timestamp with time zone
+  sourcedocument text
+
+sec.filings (table)
+  cik text
+  accessionnumber text
+  filingdate date
+  reportdate date
+  acceptancedatetime timestamp with time zone
+  act text
+  form text
+  filenumber text
+  filmnumber text
+  items text
+  size bigint
+  isxbrl boolean
+  isinlinexbrl boolean
+  primarydocument text
+  primarydocdescription text
+  url text
+  date_modified timestamp with time zone
+
+sec.filingsectionfailures (table)
+  accessionnumber text
+  parserversion text
+  attempts integer
+  last_error text
+  date_modified timestamp with time zone
+
+sec.filingsectionparses (table)
+  accessionnumber text
+  parserversion text
+  parsedsectioncount integer
+  date_modified timestamp with time zone
+
+sec.financialdatasets (table)
+  dataset text
+  url text
+  remote_size bigint
+  remote_last_modified text
+  settings_hash text
+  ciks text[]
+  submissions integer
+  facts integer
+  loaded_at timestamp with time zone
+
+sec.financialfacts (table)
+  accessionnumber text
+  metric text
+  value numeric
+  prior_year_value numeric
+  method text
+  source text
+
+sec.financialfilings (table)
+  accessionnumber text
+  cik text
+  form text
+  filed date
+  fiscal_year integer
+  fiscal_period text
+  period_end date
+  quarters integer
+  template text
+  currency text
+  checks jsonb
+  flags text[]
+  mapper_version text
+  dataset text
+  date_modified timestamp with time zone
+
+sec.financialmetrics (table)
+  metric text
+  statement text
+  period_type text
+  unit text
+  balance text
+  concepts text[]
+  description text
+  mapper_version text
+  date_modified timestamp with time zone
+
+sec.financialstatements (materialized view)
+  accessionnumber text
+  cik text
+  form text
+  filed date
+  fiscal_year integer
+  fiscal_period text
+  period_end date
+  quarters integer
+  template text
+  currency text
+  revenue numeric
+  cost_of_revenue numeric
+  gross_profit numeric
+  research_and_development numeric
+  selling_general_administrative numeric
+  operating_income numeric
+  interest_expense numeric
+  net_interest numeric
+  pretax_income numeric
+  income_tax numeric
+  net_income numeric
+  diluted_shares numeric
+  cash numeric
+  current_assets numeric
+  total_assets numeric
+  current_liabilities numeric
+  total_liabilities numeric
+  total_equity numeric
+  retained_earnings numeric
+  total_debt numeric
+  operating_cash_flow numeric
+  investing_cash_flow numeric
+  financing_cash_flow numeric
+  capital_expenditures numeric
+  stock_compensation numeric
+  depreciation_amortization numeric
+  dividends_paid numeric
+  share_repurchases numeric
+  noninterest_income numeric
+  provision_for_credit_losses numeric
+  loans numeric
+  deposits numeric
+  premiums_earned numeric
+  prior_revenue numeric
+  prior_cost_of_revenue numeric
+  prior_gross_profit numeric
+  prior_research_and_development numeric
+  prior_selling_general_administrative numeric
+  prior_operating_income numeric
+  prior_interest_expense numeric
+  prior_net_interest numeric
+  prior_pretax_income numeric
+  prior_income_tax numeric
+  prior_net_income numeric
+  prior_diluted_shares numeric
+  prior_cash numeric
+  prior_current_assets numeric
+  prior_total_assets numeric
+  prior_current_liabilities numeric
+  prior_total_liabilities numeric
+  prior_total_equity numeric
+  prior_retained_earnings numeric
+  prior_total_debt numeric
+  prior_operating_cash_flow numeric
+  prior_investing_cash_flow numeric
+  prior_financing_cash_flow numeric
+  prior_capital_expenditures numeric
+  prior_stock_compensation numeric
+  prior_depreciation_amortization numeric
+  prior_dividends_paid numeric
+  prior_share_repurchases numeric
+  prior_noninterest_income numeric
+  prior_provision_for_credit_losses numeric
+  prior_loans numeric
+  prior_deposits numeric
+  prior_premiums_earned numeric
+
+sec.financialstrength (view)
+  accessionnumber text
+  cik text
+  form text
+  filed date
+  fiscal_year integer
+  fiscal_period text
+  period_end date
+  template text
+  currency text
+  ttm_basis text
+  revenue numeric
+  diluted_shares numeric
+  gross_margin numeric
+  operating_margin numeric
+  net_margin numeric
+  ebitda numeric
+  ebitda_margin numeric
+  free_cash_flow numeric
+  fcf_margin numeric
+  owner_cash numeric
+  owner_cash_margin numeric
+  current_ratio numeric
+  debt_to_equity numeric
+  net_debt numeric
+  net_debt_to_ebitda numeric
+  interest_coverage numeric
+  return_on_equity numeric
+  return_on_assets numeric
+  sbc_to_revenue numeric
+  rd_to_revenue numeric
+  capex_to_revenue numeric
+  cash_conversion numeric
+  shareholder_payout numeric
+  altman_z_double_prime numeric
+  revenue_growth numeric
+  piotroski_f_score bigint
+  piotroski_signals bigint
+  failed_checks text[]
+
+sec.financialstrengthlatest (view)
+  accessionnumber text
+  cik text
+  form text
+  filed date
+  fiscal_year integer
+  fiscal_period text
+  period_end date
+  template text
+  currency text
+  ttm_basis text
+  revenue numeric
+  diluted_shares numeric
+  gross_margin numeric
+  operating_margin numeric
+  net_margin numeric
+  ebitda numeric
+  ebitda_margin numeric
+  free_cash_flow numeric
+  fcf_margin numeric
+  owner_cash numeric
+  owner_cash_margin numeric
+  current_ratio numeric
+  debt_to_equity numeric
+  net_debt numeric
+  net_debt_to_ebitda numeric
+  interest_coverage numeric
+  return_on_equity numeric
+  return_on_assets numeric
+  sbc_to_revenue numeric
+  rd_to_revenue numeric
+  capex_to_revenue numeric
+  cash_conversion numeric
+  shareholder_payout numeric
+  altman_z_double_prime numeric
+  revenue_growth numeric
+  piotroski_f_score bigint
+  piotroski_signals bigint
+  failed_checks text[]
+
+sec.financialsttm (view)
+  accessionnumber text
+  cik text
+  form text
+  filed date
+  fiscal_year integer
+  fiscal_period text
+  period_end date
+  template text
+  currency text
+  ttm_basis text
+  fiscal_year_accession text
+  revenue numeric
+  cost_of_revenue numeric
+  gross_profit numeric
+  research_and_development numeric
+  selling_general_administrative numeric
+  operating_income numeric
+  interest_expense numeric
+  net_interest numeric
+  pretax_income numeric
+  income_tax numeric
+  net_income numeric
+  diluted_shares numeric
+  cash numeric
+  current_assets numeric
+  total_assets numeric
+  current_liabilities numeric
+  total_liabilities numeric
+  total_equity numeric
+  retained_earnings numeric
+  total_debt numeric
+  operating_cash_flow numeric
+  investing_cash_flow numeric
+  financing_cash_flow numeric
+  capital_expenditures numeric
+  stock_compensation numeric
+  depreciation_amortization numeric
+  dividends_paid numeric
+  share_repurchases numeric
+  noninterest_income numeric
+  provision_for_credit_losses numeric
+  loans numeric
+  deposits numeric
+  premiums_earned numeric
+
+sec.formernames (table)
+  cik text
+  name text
+  datefrom timestamp with time zone
+  dateto timestamp with time zone
+  date_modified timestamp with time zone
+
+sec.segmentdatasets (table)
+  dataset text
+  url text
+  remote_size bigint
+  remote_last_modified text
+  settings_hash text
+  ciks text[]
+  submissions integer
+  facts integer
+  loaded_at timestamp with time zone
+
+sec.segmentfacts (table)
+  accessionnumber text
+  cik text
+  form text
+  filed date
+  fiscal_year integer
+  fiscal_period text
+  tag text
+  version text
+  is_custom boolean
+  end_date date
+  quarters integer
+  unit text
+  dimension_hash text
+  segments text
+  dimensions jsonb
+  value numeric
+  decimals integer
+  coregistrant text
+  dataset text
+  date_modified timestamp with time zone
+
+sec.segmentfactslatest (view)
+  accessionnumber text
+  cik text
+  form text
+  filed date
+  fiscal_year integer
+  fiscal_period text
+  tag text
+  version text
+  is_custom boolean
+  end_date date
+  quarters integer
+  unit text
+  dimension_hash text
+  segments text
+  dimensions jsonb
+  value numeric
+  decimals integer
+  coregistrant text
+  dataset text
+  date_modified timestamp with time zone
+
+sec.tickers (table)
+  cik text
+  ticker text
+  date_modified timestamp with time zone

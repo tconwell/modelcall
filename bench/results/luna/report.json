@@ -1,0 +1,389 @@
+{
+ "name": "luna",
+ "model": "gpt-6-luna",
+ "reps": 3,
+ "arms": [
+  "A",
+  "B"
+ ],
+ "included": [],
+ "runs": 180,
+ "all": {
+  "label": "all 30 questions",
+  "questions": 30,
+  "accuracy": {
+   "A": 0.7777777777777778,
+   "B": 0.8333333333333334
+  },
+  "ci95": {
+   "A": [
+    0.6333333333333333,
+    0.9111111111111111
+   ],
+   "B": [
+    0.711111111111111,
+    0.9444444444444444
+   ]
+  },
+  "comparisons": {
+   "B-A": {
+    "difference": 0.05555555555555558,
+    "ci95": [
+     0.0,
+     0.13333333333333341
+    ],
+    "right_in_B_only": [
+     "R7"
+    ],
+    "right_in_A_only": [],
+    "sign_test_p": 1.0
+   }
+  }
+ },
+ "without_risk": {
+  "label": "the 23 questions not about risk factors",
+  "questions": 23,
+  "accuracy": {
+   "A": 0.8695652173913043,
+   "B": 0.8695652173913043
+  },
+  "ci95": {
+   "A": [
+    0.7391304347826086,
+    1.0
+   ],
+   "B": [
+    0.7391304347826086,
+    1.0
+   ]
+  },
+  "comparisons": {
+   "B-A": {
+    "difference": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "right_in_B_only": [],
+    "right_in_A_only": [],
+    "sign_test_p": 1.0
+   }
+  }
+ },
+ "groups": {
+  "listing": {
+   "label": "listing",
+   "questions": 8,
+   "accuracy": {
+    "A": 0.625,
+    "B": 0.625
+   },
+   "ci95": {
+    "A": [
+     0.25,
+     0.875
+    ],
+    "B": [
+     0.25,
+     0.875
+    ]
+   },
+   "comparisons": {
+    "B-A": {
+     "difference": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "right_in_B_only": [],
+     "right_in_A_only": [],
+     "sign_test_p": 1.0
+    }
+   }
+  },
+  "prices": {
+   "label": "prices",
+   "questions": 3,
+   "accuracy": {
+    "A": 1.0,
+    "B": 1.0
+   },
+   "ci95": {
+    "A": [
+     1.0,
+     1.0
+    ],
+    "B": [
+     1.0,
+     1.0
+    ]
+   },
+   "comparisons": {
+    "B-A": {
+     "difference": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "right_in_B_only": [],
+     "right_in_A_only": [],
+     "sign_test_p": 1.0
+    }
+   }
+  },
+  "joins": {
+   "label": "joins",
+   "questions": 7,
+   "accuracy": {
+    "A": 1.0,
+    "B": 1.0
+   },
+   "ci95": {
+    "A": [
+     1.0,
+     1.0
+    ],
+    "B": [
+     1.0,
+     1.0
+    ]
+   },
+   "comparisons": {
+    "B-A": {
+     "difference": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "right_in_B_only": [],
+     "right_in_A_only": [],
+     "sign_test_p": 1.0
+    }
+   }
+  },
+  "risk": {
+   "label": "risk",
+   "questions": 7,
+   "accuracy": {
+    "A": 0.47619047619047616,
+    "B": 0.7142857142857143
+   },
+   "ci95": {
+    "A": [
+     0.14285714285714285,
+     0.8095238095238094
+    ],
+    "B": [
+     0.5238095238095238,
+     0.9047619047619048
+    ]
+   },
+   "comparisons": {
+    "B-A": {
+     "difference": 0.23809523809523814,
+     "ci95": [
+      0.04761904761904756,
+      0.5238095238095237
+     ],
+     "right_in_B_only": [
+      "R7"
+     ],
+     "right_in_A_only": [],
+     "sign_test_p": 1.0
+    }
+   }
+  },
+  "control": {
+   "label": "control",
+   "questions": 5,
+   "accuracy": {
+    "A": 1.0,
+    "B": 1.0
+   },
+   "ci95": {
+    "A": [
+     1.0,
+     1.0
+    ],
+    "B": [
+     1.0,
+     1.0
+    ]
+   },
+   "comparisons": {
+    "B-A": {
+     "difference": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "right_in_B_only": [],
+     "right_in_A_only": [],
+     "sign_test_p": 1.0
+    }
+   }
+  }
+ },
+ "per_question": {
+  "L1": {
+   "A": 0.0,
+   "B": 0.0
+  },
+  "L2": {
+   "A": 0.0,
+   "B": 0.0
+  },
+  "L3": {
+   "A": 1.0,
+   "B": 1.0
+  },
+  "L4": {
+   "A": 0.0,
+   "B": 0.0
+  },
+  "L5": {
+   "A": 1.0,
+   "B": 1.0
+  },
+  "L6": {
+   "A": 1.0,
+   "B": 1.0
+  },
+  "L7": {
+   "A": 1.0,
+   "B": 1.0
+  },
+  "L8": {
+   "A": 1.0,
+   "B": 1.0
+  },
+  "P1": {
+   "A": 1.0,
+   "B": 1.0
+  },
+  "P2": {
+   "A": 1.0,
+   "B": 1.0
+  },
+  "P3": {
+   "A": 1.0,
+   "B": 1.0
+  },
+  "J1": {
+   "A": 1.0,
+   "B": 1.0
+  },
+  "J2": {
+   "A": 1.0,
+   "B": 1.0
+  },
+  "J3": {
+   "A": 1.0,
+   "B": 1.0
+  },
+  "J4": {
+   "A": 1.0,
+   "B": 1.0
+  },
+  "J5": {
+   "A": 1.0,
+   "B": 1.0
+  },
+  "J6": {
+   "A": 1.0,
+   "B": 1.0
+  },
+  "J7": {
+   "A": 1.0,
+   "B": 1.0
+  },
+  "R1": {
+   "A": 0.0,
+   "B": 0.3333333333333333
+  },
+  "R2": {
+   "A": 0.0,
+   "B": 0.3333333333333333
+  },
+  "R3": {
+   "A": 0.6666666666666666,
+   "B": 0.6666666666666666
+  },
+  "R4": {
+   "A": 1.0,
+   "B": 1.0
+  },
+  "R5": {
+   "A": 1.0,
+   "B": 1.0
+  },
+  "R6": {
+   "A": 0.6666666666666666,
+   "B": 0.6666666666666666
+  },
+  "R7": {
+   "A": 0.0,
+   "B": 1.0
+  },
+  "C1": {
+   "A": 1.0,
+   "B": 1.0
+  },
+  "C2": {
+   "A": 1.0,
+   "B": 1.0
+  },
+  "C3": {
+   "A": 1.0,
+   "B": 1.0
+  },
+  "C4": {
+   "A": 1.0,
+   "B": 1.0
+  },
+  "C5": {
+   "A": 1.0,
+   "B": 1.0
+  }
+ },
+ "cost": {
+  "A": {
+   "runs": 90,
+   "usd": 0.1455,
+   "input_tokens": 261777,
+   "cache_read_tokens": 8143873,
+   "output_tokens": 75764,
+   "mean_turns": 3.83,
+   "errors": 0,
+   "no_answer": 1,
+   "blocked_queries": 0,
+   "tool_use": {
+    "run_sql": 259
+   }
+  },
+  "B": {
+   "runs": 90,
+   "usd": 0.1404,
+   "input_tokens": 218243,
+   "cache_read_tokens": 8221822,
+   "output_tokens": 72687,
+   "mean_turns": 3.79,
+   "errors": 0,
+   "no_answer": 1,
+   "blocked_queries": 0,
+   "tool_use": {
+    "run_sql": 252,
+    "describe_table": 3,
+    "list_tables": 1,
+    "conformance": 1
+   }
+  }
+ },
+ "auto_vs_reviewed": {
+  "overridden": 1,
+  "auto_accuracy": {
+   "A": 0.7667,
+   "B": 0.8333
+  }
+ }
+}

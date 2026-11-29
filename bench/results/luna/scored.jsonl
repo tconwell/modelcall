@@ -1,0 +1,180 @@
+{"qid": "L6", "arm": "A", "rep": 0, "auto": true, "correct": true, "detail": "got 2.94226, want 2.94226", "review": null, "turns": 2, "cost_usd": 0.00247042, "error": null}
+{"qid": "L5", "arm": "B", "rep": 0, "auto": true, "correct": true, "detail": "got 'ADAMAS TRUST, INC. \u2014 ADAM', want 'ADAM'", "review": null, "turns": 3, "cost_usd": 0.0030556900000000007, "error": null}
+{"qid": "P1", "arm": "B", "rep": 2, "auto": true, "correct": true, "detail": "got 13.62, want 13.6199", "review": null, "turns": 5, "cost_usd": 0.00185772, "error": null}
+{"qid": "R5", "arm": "B", "rep": 1, "auto": true, "correct": true, "detail": "got 'RAPP', want 'RAPP'", "review": null, "turns": 5, "cost_usd": 0.00145042, "error": null}
+{"qid": "J6", "arm": "B", "rep": 2, "auto": true, "correct": true, "detail": "got 'TECHNOLOGY', want 'TECHNOLOGY'", "review": null, "turns": 2, "cost_usd": 0.00076245, "error": null}
+{"qid": "C4", "arm": "B", "rep": 2, "auto": true, "correct": true, "detail": "got 3925, want 3925", "review": null, "turns": 2, "cost_usd": 0.00053492, "error": null}
+{"qid": "L8", "arm": "A", "rep": 0, "auto": true, "correct": true, "detail": "got 3.42867, want 3.42867", "review": null, "turns": 3, "cost_usd": 0.0008861800000000001, "error": null}
+{"qid": "R4", "arm": "B", "rep": 0, "auto": true, "correct": true, "detail": "got 'NUVB', want 'NUVB'", "review": null, "turns": 3, "cost_usd": 0.0010987000000000002, "error": null}
+{"qid": "C1", "arm": "B", "rep": 1, "auto": true, "correct": true, "detail": "got 44, want 44", "review": null, "turns": 2, "cost_usd": 0.00048098000000000005, "error": null}
+{"qid": "R3", "arm": "A", "rep": 1, "auto": true, "correct": true, "detail": "got ['AIZ', 'APO', 'CNO'], want ['AIZ', 'CNO']", "review": null, "turns": 13, "cost_usd": 0.008319030000000002, "error": null}
+{"qid": "L4", "arm": "B", "rep": 1, "auto": false, "correct": false, "detail": "got 27, want 29", "review": null, "turns": 8, "cost_usd": 0.00360295, "error": null}
+{"qid": "L8", "arm": "B", "rep": 0, "auto": true, "correct": true, "detail": "got 3.42867, want 3.42867", "review": null, "turns": 4, "cost_usd": 0.00125645, "error": null}
+{"qid": "P2", "arm": "B", "rep": 2, "auto": true, "correct": true, "detail": "got 0, want 0", "review": null, "turns": 2, "cost_usd": 0.00058814, "error": null}
+{"qid": "R6", "arm": "B", "rep": 2, "auto": false, "correct": false, "detail": "got 10, want 12", "review": null, "turns": 11, "cost_usd": 0.00655868, "error": null}
+{"qid": "J1", "arm": "A", "rep": 1, "auto": true, "correct": true, "detail": "got '1067983', want '1067983'", "review": null, "turns": 2, "cost_usd": 0.00046585, "error": null}
+{"qid": "L7", "arm": "B", "rep": 1, "auto": true, "correct": true, "detail": "got 5580, want 5580", "review": null, "turns": 2, "cost_usd": 0.0006753099999999999, "error": null}
+{"qid": "R3", "arm": "A", "rep": 0, "auto": false, "correct": false, "detail": "got ['AIZ', 'APO', 'BBSI', 'CNO'], want ['AIZ', 'CNO']", "review": null, "turns": 12, "cost_usd": 0.008036300000000001, "error": null}
+{"qid": "C4", "arm": "B", "rep": 0, "auto": true, "correct": true, "detail": "got 3925, want 3925", "review": null, "turns": 2, "cost_usd": 0.0005168000000000001, "error": null}
+{"qid": "J5", "arm": "A", "rep": 2, "auto": true, "correct": true, "detail": "got 40.02, want 40.0227", "review": null, "turns": 2, "cost_usd": 0.00056778, "error": null}
+{"qid": "R1", "arm": "B", "rep": 0, "auto": false, "correct": false, "detail": "got 195, want 125", "review": null, "turns": 7, "cost_usd": 0.0036399, "error": null}
+{"qid": "J4", "arm": "A", "rep": 0, "auto": true, "correct": true, "detail": "got 'TSM', want 'TSM'", "review": null, "turns": 2, "cost_usd": 0.0005106, "error": null}
+{"qid": "P2", "arm": "A", "rep": 0, "auto": true, "correct": true, "detail": "got 0, want 0", "review": null, "turns": 2, "cost_usd": 0.00054694, "error": null}
+{"qid": "J1", "arm": "B", "rep": 1, "auto": true, "correct": true, "detail": "got '1067983', want '1067983'", "review": null, "turns": 2, "cost_usd": 0.00050365, "error": null}
+{"qid": "J5", "arm": "A", "rep": 1, "auto": true, "correct": true, "detail": "got 40.0227, want 40.0227", "review": null, "turns": 2, "cost_usd": 0.0005216200000000001, "error": null}
+{"qid": "P1", "arm": "B", "rep": 0, "auto": true, "correct": true, "detail": "got 13.62, want 13.6199", "review": null, "turns": 4, "cost_usd": 0.00152688, "error": null}
+{"qid": "L7", "arm": "A", "rep": 1, "auto": true, "correct": true, "detail": "got 5580, want 5580", "review": null, "turns": 2, "cost_usd": 0.00052841, "error": null}
+{"qid": "J3", "arm": "B", "rep": 2, "auto": true, "correct": true, "detail": "got 115, want 115", "review": null, "turns": 3, "cost_usd": 0.0010038, "error": null}
+{"qid": "R2", "arm": "A", "rep": 2, "auto": false, "correct": false, "detail": "got 173, want 92", "review": null, "turns": 7, "cost_usd": 0.00312578, "error": null}
+{"qid": "R3", "arm": "B", "rep": 0, "auto": true, "correct": true, "detail": "got ['AIZ', 'CNO'], want ['AIZ', 'CNO']", "review": null, "turns": 13, "cost_usd": 0.00703062, "error": null}
+{"qid": "R7", "arm": "B", "rep": 0, "auto": true, "correct": true, "detail": "got 17, want 17", "review": null, "turns": 4, "cost_usd": 0.00112677, "error": null}
+{"qid": "P2", "arm": "B", "rep": 0, "auto": true, "correct": true, "detail": "got 0, want 0", "review": null, "turns": 2, "cost_usd": 0.00052004, "error": null}
+{"qid": "P3", "arm": "A", "rep": 1, "auto": true, "correct": true, "detail": "got ['APRE', 'IX'], want ['APRE', 'IX']", "review": null, "turns": 2, "cost_usd": 0.00047618, "error": null}
+{"qid": "L6", "arm": "B", "rep": 1, "auto": true, "correct": true, "detail": "got 2.94, want 2.94226", "review": null, "turns": 2, "cost_usd": 0.00063924, "error": null}
+{"qid": "P1", "arm": "A", "rep": 1, "auto": true, "correct": true, "detail": "got 13.62, want 13.6199", "review": null, "turns": 5, "cost_usd": 0.0016796900000000002, "error": null}
+{"qid": "R2", "arm": "A", "rep": 1, "auto": false, "correct": false, "detail": "got 173, want 92", "review": null, "turns": 4, "cost_usd": 0.0014813600000000001, "error": null}
+{"qid": "J6", "arm": "B", "rep": 1, "auto": true, "correct": true, "detail": "got 'TECHNOLOGY', want 'TECHNOLOGY'", "review": null, "turns": 4, "cost_usd": 0.00134512, "error": null}
+{"qid": "C5", "arm": "A", "rep": 1, "auto": true, "correct": true, "detail": "got 4.94, want 4.94", "review": null, "turns": 2, "cost_usd": 0.00051126, "error": null}
+{"qid": "J4", "arm": "B", "rep": 2, "auto": true, "correct": true, "detail": "got 'TSM', want 'TSM'", "review": null, "turns": 2, "cost_usd": 0.000516, "error": null}
+{"qid": "R4", "arm": "B", "rep": 1, "auto": true, "correct": true, "detail": "got 'NUVB', want 'NUVB'", "review": null, "turns": 6, "cost_usd": 0.0021942000000000003, "error": null}
+{"qid": "L7", "arm": "A", "rep": 0, "auto": true, "correct": true, "detail": "got 5580, want 5580", "review": null, "turns": 2, "cost_usd": 0.00053798, "error": null}
+{"qid": "R1", "arm": "B", "rep": 2, "auto": true, "correct": true, "detail": "got 125, want 125", "review": null, "turns": 3, "cost_usd": 0.00103434, "error": null}
+{"qid": "C2", "arm": "A", "rep": 2, "auto": true, "correct": true, "detail": "got 4.1, want 4.1", "review": null, "turns": 2, "cost_usd": 0.00049649, "error": null}
+{"qid": "J1", "arm": "B", "rep": 0, "auto": true, "correct": true, "detail": "got '1067983', want '1067983'", "review": null, "turns": 2, "cost_usd": 0.00047776, "error": null}
+{"qid": "R5", "arm": "A", "rep": 1, "auto": true, "correct": true, "detail": "got 'RAPP', want 'RAPP'", "review": null, "turns": 3, "cost_usd": 0.00084366, "error": null}
+{"qid": "L6", "arm": "A", "rep": 2, "auto": true, "correct": true, "detail": "got 2.94226, want 2.94226", "review": null, "turns": 3, "cost_usd": 0.00085091, "error": null}
+{"qid": "J3", "arm": "B", "rep": 0, "auto": true, "correct": true, "detail": "got 115, want 115", "review": null, "turns": 3, "cost_usd": 0.00098375, "error": null}
+{"qid": "J5", "arm": "B", "rep": 1, "auto": true, "correct": true, "detail": "got 40.0227, want 40.0227", "review": null, "turns": 2, "cost_usd": 0.00053008, "error": null}
+{"qid": "J6", "arm": "B", "rep": 0, "auto": true, "correct": true, "detail": "got 'TECHNOLOGY', want 'TECHNOLOGY'", "review": null, "turns": 2, "cost_usd": 0.0006306600000000001, "error": null}
+{"qid": "R5", "arm": "A", "rep": 2, "auto": true, "correct": true, "detail": "got 'RAPP', want 'RAPP'", "review": null, "turns": 3, "cost_usd": 0.00111743, "error": null}
+{"qid": "L5", "arm": "A", "rep": 0, "auto": true, "correct": true, "detail": "got 'ADAMAS TRUST, INC. \u2014 ADAM', want 'ADAM'", "review": null, "turns": 6, "cost_usd": 0.00221601, "error": null}
+{"qid": "J6", "arm": "A", "rep": 0, "auto": true, "correct": true, "detail": "got 'TECHNOLOGY', want 'TECHNOLOGY'", "review": null, "turns": 4, "cost_usd": 0.00134197, "error": null}
+{"qid": "J3", "arm": "B", "rep": 1, "auto": true, "correct": true, "detail": "got 115, want 115", "review": null, "turns": 2, "cost_usd": 0.00064932, "error": null}
+{"qid": "C2", "arm": "A", "rep": 0, "auto": true, "correct": true, "detail": "got 4.1, want 4.1", "review": null, "turns": 2, "cost_usd": 0.00055434, "error": null}
+{"qid": "C3", "arm": "A", "rep": 0, "auto": true, "correct": true, "detail": "got 204.64, want 204.64", "review": null, "turns": 2, "cost_usd": 0.00048410999999999994, "error": null}
+{"qid": "L2", "arm": "A", "rep": 2, "auto": false, "correct": false, "detail": "got 101.479, want 92.4483", "review": null, "turns": 2, "cost_usd": 0.00067002, "error": null}
+{"qid": "R7", "arm": "A", "rep": 0, "auto": false, "correct": false, "detail": "got 14, want 17", "review": null, "turns": 15, "cost_usd": 0.007644860000000001, "error": null}
+{"qid": "R3", "arm": "A", "rep": 2, "auto": true, "correct": true, "detail": "got ['AIZ', 'APO', 'CNO'], want ['AIZ', 'CNO']", "review": null, "turns": 10, "cost_usd": 0.00560218, "error": null}
+{"qid": "L1", "arm": "B", "rep": 2, "auto": false, "correct": false, "detail": "got ['AAPL', 'AMZN', 'GOOGL', 'META', 'MSFT', 'NVDA', 'SPCX', 'TSLA', 'TSM'], want ['AAPL', 'AMZN', 'AVGO', 'GOOGL', 'META', 'MSFT', 'NVDA', 'SPCX', 'TSLA', 'TSM']", "review": null, "turns": 2, "cost_usd": 0.00052742, "error": null}
+{"qid": "R4", "arm": "A", "rep": 2, "auto": true, "correct": true, "detail": "got 'NUVB', want 'NUVB'", "review": null, "turns": 4, "cost_usd": 0.0016191599999999997, "error": null}
+{"qid": "J7", "arm": "B", "rep": 0, "auto": true, "correct": true, "detail": "got 416.161, want 416.161", "review": null, "turns": 4, "cost_usd": 0.00162684, "error": null}
+{"qid": "C5", "arm": "B", "rep": 2, "auto": true, "correct": true, "detail": "got 4.94, want 4.94", "review": null, "turns": 2, "cost_usd": 0.00051366, "error": null}
+{"qid": "R4", "arm": "A", "rep": 0, "auto": true, "correct": true, "detail": "got 'NUVB', want 'NUVB'", "review": null, "turns": 6, "cost_usd": 0.00272009, "error": null}
+{"qid": "R1", "arm": "A", "rep": 2, "auto": false, "correct": false, "detail": "no answer", "review": null, "turns": 9, "cost_usd": 0.00366264, "error": null}
+{"qid": "R5", "arm": "A", "rep": 0, "auto": true, "correct": true, "detail": "got 'RAPP', want 'RAPP'", "review": null, "turns": 3, "cost_usd": 0.00115294, "error": null}
+{"qid": "R2", "arm": "B", "rep": 2, "auto": false, "correct": false, "detail": "got 173, want 92", "review": null, "turns": 6, "cost_usd": 0.00255484, "error": null}
+{"qid": "R5", "arm": "B", "rep": 0, "auto": true, "correct": true, "detail": "got 'RAPP', want 'RAPP'", "review": null, "turns": 7, "cost_usd": 0.0020170599999999998, "error": null}
+{"qid": "R6", "arm": "B", "rep": 1, "auto": true, "correct": true, "detail": "got 11, want 12", "review": null, "turns": 13, "cost_usd": 0.00855218, "error": null}
+{"qid": "P2", "arm": "B", "rep": 1, "auto": true, "correct": true, "detail": "got 0, want 0", "review": null, "turns": 2, "cost_usd": 0.00053894, "error": null}
+{"qid": "J6", "arm": "A", "rep": 1, "auto": true, "correct": true, "detail": "got 'TECHNOLOGY', want 'TECHNOLOGY'", "review": null, "turns": 3, "cost_usd": 0.0008425100000000001, "error": null}
+{"qid": "L3", "arm": "B", "rep": 2, "auto": true, "correct": true, "detail": "got ['GPRK'], want ['GPRK']", "review": null, "turns": 3, "cost_usd": 0.0012151, "error": null}
+{"qid": "L7", "arm": "B", "rep": 2, "auto": true, "correct": true, "detail": "got 5580, want 5580", "review": null, "turns": 2, "cost_usd": 0.00064408, "error": null}
+{"qid": "L1", "arm": "B", "rep": 0, "auto": false, "correct": false, "detail": "got ['AAPL', 'AMZN', 'GOOGL', 'META', 'MSFT', 'NVDA', 'SPCX', 'TSLA', 'TSM'], want ['AAPL', 'AMZN', 'AVGO', 'GOOGL', 'META', 'MSFT', 'NVDA', 'SPCX', 'TSLA', 'TSM']", "review": null, "turns": 2, "cost_usd": 0.0005266, "error": null}
+{"qid": "J4", "arm": "B", "rep": 0, "auto": true, "correct": true, "detail": "got 'TSM', want 'TSM'", "review": null, "turns": 2, "cost_usd": 0.00051926, "error": null}
+{"qid": "L5", "arm": "B", "rep": 1, "auto": true, "correct": true, "detail": "got 'ADAMAS TRUST, INC. \u2014 ADAM', want 'ADAM'", "review": null, "turns": 4, "cost_usd": 0.00160491, "error": null}
+{"qid": "C2", "arm": "B", "rep": 2, "auto": true, "correct": true, "detail": "got 4.1, want 4.1", "review": null, "turns": 2, "cost_usd": 0.0005257899999999999, "error": null}
+{"qid": "P3", "arm": "B", "rep": 0, "auto": true, "correct": true, "detail": "got ['APRE', 'IX'], want ['APRE', 'IX']", "review": null, "turns": 2, "cost_usd": 0.0004969800000000001, "error": null}
+{"qid": "P3", "arm": "A", "rep": 2, "auto": false, "correct": true, "detail": "got ['IX'], want ['APRE', 'IX']", "review": "The question asks for bad prints 'rather than unadjusted corporate actions'. APRE's bad print is one close on the pre-reverse-split basis, so its cause is a corporate action; leaving it out is a defensible reading of an ambiguous question.", "turns": 3, "cost_usd": 0.0009218600000000001, "error": null}
+{"qid": "C2", "arm": "B", "rep": 1, "auto": true, "correct": true, "detail": "got 4.1, want 4.1", "review": null, "turns": 2, "cost_usd": 0.0005499400000000001, "error": null}
+{"qid": "P1", "arm": "B", "rep": 1, "auto": true, "correct": true, "detail": "got 13.62, want 13.6199", "review": null, "turns": 5, "cost_usd": 0.0017414000000000002, "error": null}
+{"qid": "P1", "arm": "A", "rep": 2, "auto": true, "correct": true, "detail": "got 13.6199, want 13.6199", "review": null, "turns": 3, "cost_usd": 0.0012960600000000001, "error": null}
+{"qid": "P2", "arm": "A", "rep": 1, "auto": true, "correct": true, "detail": "got 0, want 0", "review": null, "turns": 2, "cost_usd": 0.0005289800000000001, "error": null}
+{"qid": "L1", "arm": "A", "rep": 1, "auto": false, "correct": false, "detail": "got ['AAPL', 'AMZN', 'GOOGL', 'META', 'MSFT', 'NVDA', 'SPCX', 'TSLA', 'TSM'], want ['AAPL', 'AMZN', 'AVGO', 'GOOGL', 'META', 'MSFT', 'NVDA', 'SPCX', 'TSLA', 'TSM']", "review": null, "turns": 3, "cost_usd": 0.0007667100000000001, "error": null}
+{"qid": "J3", "arm": "A", "rep": 2, "auto": true, "correct": true, "detail": "got 115, want 115", "review": null, "turns": 3, "cost_usd": 0.00092164, "error": null}
+{"qid": "L2", "arm": "B", "rep": 0, "auto": false, "correct": false, "detail": "got 101.479, want 92.4483", "review": null, "turns": 2, "cost_usd": 0.00072842, "error": null}
+{"qid": "R2", "arm": "B", "rep": 0, "auto": false, "correct": false, "detail": "got 173, want 92", "review": null, "turns": 4, "cost_usd": 0.0016715399999999998, "error": null}
+{"qid": "L2", "arm": "A", "rep": 1, "auto": false, "correct": false, "detail": "got 101.479, want 92.4483", "review": null, "turns": 2, "cost_usd": 0.0005973, "error": null}
+{"qid": "R3", "arm": "B", "rep": 1, "auto": true, "correct": true, "detail": "got ['AIZ', 'CNO'], want ['AIZ', 'CNO']", "review": null, "turns": 13, "cost_usd": 0.00760953, "error": null}
+{"qid": "P3", "arm": "A", "rep": 0, "auto": true, "correct": true, "detail": "got ['APRE', 'IX'], want ['APRE', 'IX']", "review": null, "turns": 2, "cost_usd": 0.00047712000000000004, "error": null}
+{"qid": "L4", "arm": "A", "rep": 1, "auto": false, "correct": false, "detail": "got 33, want 29", "review": null, "turns": 3, "cost_usd": 0.00090003, "error": null}
+{"qid": "C4", "arm": "A", "rep": 2, "auto": true, "correct": true, "detail": "got 3925, want 3925", "review": null, "turns": 2, "cost_usd": 0.00051912, "error": null}
+{"qid": "L7", "arm": "B", "rep": 0, "auto": true, "correct": true, "detail": "got 5580, want 5580", "review": null, "turns": 3, "cost_usd": 0.00097551, "error": null}
+{"qid": "J2", "arm": "A", "rep": 1, "auto": true, "correct": true, "detail": "got 0.734584, want 0.734584", "review": null, "turns": 2, "cost_usd": 0.00054062, "error": null}
+{"qid": "R1", "arm": "A", "rep": 1, "auto": false, "correct": false, "detail": "got 194, want 125", "review": null, "turns": 6, "cost_usd": 0.00259619, "error": null}
+{"qid": "J6", "arm": "A", "rep": 2, "auto": true, "correct": true, "detail": "got 'TECHNOLOGY', want 'TECHNOLOGY'", "review": null, "turns": 2, "cost_usd": 0.00076216, "error": null}
+{"qid": "L7", "arm": "A", "rep": 2, "auto": true, "correct": true, "detail": "got 5580, want 5580", "review": null, "turns": 2, "cost_usd": 0.0005397099999999999, "error": null}
+{"qid": "L6", "arm": "B", "rep": 0, "auto": true, "correct": true, "detail": "got 2.94226, want 2.94226", "review": null, "turns": 2, "cost_usd": 0.00065724, "error": null}
+{"qid": "J3", "arm": "A", "rep": 1, "auto": true, "correct": true, "detail": "got 115, want 115", "review": null, "turns": 2, "cost_usd": 0.0006558200000000001, "error": null}
+{"qid": "J4", "arm": "B", "rep": 1, "auto": true, "correct": true, "detail": "got 'TSM', want 'TSM'", "review": null, "turns": 2, "cost_usd": 0.00051486, "error": null}
+{"qid": "J7", "arm": "A", "rep": 1, "auto": true, "correct": true, "detail": "got 416.161, want 416.161", "review": null, "turns": 3, "cost_usd": 0.00125348, "error": null}
+{"qid": "R5", "arm": "B", "rep": 2, "auto": true, "correct": true, "detail": "got 'RAPP', want 'RAPP'", "review": null, "turns": 4, "cost_usd": 0.0012220199999999999, "error": null}
+{"qid": "J1", "arm": "A", "rep": 0, "auto": true, "correct": true, "detail": "got '1067983', want '1067983'", "review": null, "turns": 2, "cost_usd": 0.00045660000000000004, "error": null}
+{"qid": "L6", "arm": "A", "rep": 1, "auto": true, "correct": true, "detail": "got 2.94226, want 2.94226", "review": null, "turns": 3, "cost_usd": 0.00083844, "error": null}
+{"qid": "L2", "arm": "B", "rep": 2, "auto": false, "correct": false, "detail": "got 101.479, want 92.4483", "review": null, "turns": 2, "cost_usd": 0.0005961, "error": null}
+{"qid": "C1", "arm": "B", "rep": 0, "auto": true, "correct": true, "detail": "got 44, want 44", "review": null, "turns": 2, "cost_usd": 0.00047752, "error": null}
+{"qid": "R7", "arm": "B", "rep": 2, "auto": true, "correct": true, "detail": "got 17, want 17", "review": null, "turns": 4, "cost_usd": 0.00121031, "error": null}
+{"qid": "R4", "arm": "A", "rep": 1, "auto": true, "correct": true, "detail": "got 'NUVB', want 'NUVB'", "review": null, "turns": 4, "cost_usd": 0.00170087, "error": null}
+{"qid": "J7", "arm": "B", "rep": 1, "auto": true, "correct": true, "detail": "got 416.161, want 416.161", "review": null, "turns": 4, "cost_usd": 0.0015782399999999999, "error": null}
+{"qid": "J5", "arm": "B", "rep": 0, "auto": true, "correct": true, "detail": "got 40.02, want 40.0227", "review": null, "turns": 2, "cost_usd": 0.00058222, "error": null}
+{"qid": "L1", "arm": "B", "rep": 1, "auto": false, "correct": false, "detail": "got ['AAPL', 'AMZN', 'GOOGL', 'META', 'MSFT', 'NVDA', 'SPCX', 'TSLA', 'TSM'], want ['AAPL', 'AMZN', 'AVGO', 'GOOGL', 'META', 'MSFT', 'NVDA', 'SPCX', 'TSLA', 'TSM']", "review": null, "turns": 2, "cost_usd": 0.0006393000000000001, "error": null}
+{"qid": "L3", "arm": "A", "rep": 0, "auto": true, "correct": true, "detail": "got ['GPRK'], want ['GPRK']", "review": null, "turns": 3, "cost_usd": 0.00118022, "error": null}
+{"qid": "R3", "arm": "B", "rep": 2, "auto": false, "correct": false, "detail": "no answer", "review": null, "turns": 20, "cost_usd": 0.013356409999999999, "error": null}
+{"qid": "C5", "arm": "B", "rep": 1, "auto": true, "correct": true, "detail": "got 4.94, want 4.94", "review": null, "turns": 2, "cost_usd": 0.00050958, "error": null}
+{"qid": "R7", "arm": "B", "rep": 1, "auto": true, "correct": true, "detail": "got 17, want 17", "review": null, "turns": 5, "cost_usd": 0.00146779, "error": null}
+{"qid": "C1", "arm": "A", "rep": 0, "auto": true, "correct": true, "detail": "got 44, want 44", "review": null, "turns": 2, "cost_usd": 0.00046367999999999995, "error": null}
+{"qid": "J1", "arm": "B", "rep": 2, "auto": true, "correct": true, "detail": "got '1067983', want '1067983'", "review": null, "turns": 2, "cost_usd": 0.0004709, "error": null}
+{"qid": "J2", "arm": "A", "rep": 2, "auto": true, "correct": true, "detail": "got 0.734584, want 0.734584", "review": null, "turns": 2, "cost_usd": 0.0005834, "error": null}
+{"qid": "L2", "arm": "B", "rep": 1, "auto": false, "correct": false, "detail": "got 101.479, want 92.4483", "review": null, "turns": 3, "cost_usd": 0.00087588, "error": null}
+{"qid": "L6", "arm": "B", "rep": 2, "auto": true, "correct": true, "detail": "got 2.9423, want 2.94226", "review": null, "turns": 2, "cost_usd": 0.00059714, "error": null}
+{"qid": "L4", "arm": "B", "rep": 2, "auto": false, "correct": false, "detail": "got 33, want 29", "review": null, "turns": 4, "cost_usd": 0.00152314, "error": null}
+{"qid": "R6", "arm": "A", "rep": 0, "auto": true, "correct": true, "detail": "got 12, want 12", "review": null, "turns": 15, "cost_usd": 0.01000877, "error": null}
+{"qid": "L5", "arm": "B", "rep": 2, "auto": true, "correct": true, "detail": "got 'ADAMAS TRUST, INC. \u2014 ADAM', want 'ADAM'", "review": null, "turns": 4, "cost_usd": 0.0016272600000000002, "error": null}
+{"qid": "R1", "arm": "A", "rep": 0, "auto": false, "correct": false, "detail": "got 194, want 125", "review": null, "turns": 7, "cost_usd": 0.00300979, "error": null}
+{"qid": "R2", "arm": "A", "rep": 0, "auto": false, "correct": false, "detail": "got 173, want 92", "review": null, "turns": 6, "cost_usd": 0.0031711200000000004, "error": null}
+{"qid": "C4", "arm": "A", "rep": 1, "auto": true, "correct": true, "detail": "got 3925, want 3925", "review": null, "turns": 2, "cost_usd": 0.0005015900000000001, "error": null}
+{"qid": "J4", "arm": "A", "rep": 2, "auto": true, "correct": true, "detail": "got 'TSM', want 'TSM'", "review": null, "turns": 2, "cost_usd": 0.00049866, "error": null}
+{"qid": "R7", "arm": "A", "rep": 2, "auto": false, "correct": false, "detail": "got 12, want 17", "review": null, "turns": 8, "cost_usd": 0.00414431, "error": null}
+{"qid": "L8", "arm": "A", "rep": 2, "auto": true, "correct": true, "detail": "got 3.42867, want 3.42867", "review": null, "turns": 3, "cost_usd": 0.00084106, "error": null}
+{"qid": "J2", "arm": "B", "rep": 1, "auto": true, "correct": true, "detail": "got 0.734584, want 0.734584", "review": null, "turns": 2, "cost_usd": 0.00053592, "error": null}
+{"qid": "L3", "arm": "A", "rep": 1, "auto": true, "correct": true, "detail": "got ['GPRK'], want ['GPRK']", "review": null, "turns": 3, "cost_usd": 0.00100191, "error": null}
+{"qid": "C3", "arm": "B", "rep": 2, "auto": true, "correct": true, "detail": "got 204.64, want 204.64", "review": null, "turns": 2, "cost_usd": 0.00050341, "error": null}
+{"qid": "L5", "arm": "A", "rep": 2, "auto": true, "correct": true, "detail": "got 'ADAMAS TRUST, INC. \u2014 ADAM', want 'ADAM'", "review": null, "turns": 3, "cost_usd": 0.00110094, "error": null}
+{"qid": "J2", "arm": "B", "rep": 0, "auto": true, "correct": true, "detail": "got 0.734584, want 0.734584", "review": null, "turns": 2, "cost_usd": 0.0005382, "error": null}
+{"qid": "L8", "arm": "B", "rep": 1, "auto": true, "correct": true, "detail": "got 3.42867, want 3.42867", "review": null, "turns": 4, "cost_usd": 0.0013382900000000002, "error": null}
+{"qid": "J7", "arm": "A", "rep": 2, "auto": true, "correct": true, "detail": "got 416.161, want 416.161", "review": null, "turns": 3, "cost_usd": 0.0013551400000000001, "error": null}
+{"qid": "L8", "arm": "A", "rep": 1, "auto": true, "correct": true, "detail": "got 3.42867, want 3.42867", "review": null, "turns": 3, "cost_usd": 0.0009324, "error": null}
+{"qid": "C4", "arm": "B", "rep": 1, "auto": true, "correct": true, "detail": "got 3925, want 3925", "review": null, "turns": 2, "cost_usd": 0.000544, "error": null}
+{"qid": "C5", "arm": "A", "rep": 2, "auto": true, "correct": true, "detail": "got 4.94, want 4.94", "review": null, "turns": 2, "cost_usd": 0.00049478, "error": null}
+{"qid": "J1", "arm": "A", "rep": 2, "auto": true, "correct": true, "detail": "got '1067983', want '1067983'", "review": null, "turns": 2, "cost_usd": 0.00046060000000000003, "error": null}
+{"qid": "J4", "arm": "A", "rep": 1, "auto": true, "correct": true, "detail": "got 'TSM', want 'TSM'", "review": null, "turns": 2, "cost_usd": 0.00052006, "error": null}
+{"qid": "C5", "arm": "B", "rep": 0, "auto": true, "correct": true, "detail": "got 4.94, want 4.94", "review": null, "turns": 2, "cost_usd": 0.00049998, "error": null}
+{"qid": "C3", "arm": "A", "rep": 2, "auto": true, "correct": true, "detail": "got 204.64, want 204.64", "review": null, "turns": 2, "cost_usd": 0.00048053000000000006, "error": null}
+{"qid": "P3", "arm": "B", "rep": 2, "auto": true, "correct": true, "detail": "got ['APRE', 'IX'], want ['APRE', 'IX']", "review": null, "turns": 2, "cost_usd": 0.00049132, "error": null}
+{"qid": "C4", "arm": "A", "rep": 0, "auto": true, "correct": true, "detail": "got 3925, want 3925", "review": null, "turns": 2, "cost_usd": 0.0004995900000000001, "error": null}
+{"qid": "C2", "arm": "A", "rep": 1, "auto": true, "correct": true, "detail": "got 4.1, want 4.1", "review": null, "turns": 2, "cost_usd": 0.00055604, "error": null}
+{"qid": "L8", "arm": "B", "rep": 2, "auto": true, "correct": true, "detail": "got 3.42867, want 3.42867", "review": null, "turns": 2, "cost_usd": 0.00054112, "error": null}
+{"qid": "R4", "arm": "B", "rep": 2, "auto": true, "correct": true, "detail": "got 'NUVB', want 'NUVB'", "review": null, "turns": 4, "cost_usd": 0.00152822, "error": null}
+{"qid": "R6", "arm": "A", "rep": 1, "auto": false, "correct": false, "detail": "got 9, want 12", "review": null, "turns": 11, "cost_usd": 0.00663551, "error": null}
+{"qid": "R6", "arm": "B", "rep": 0, "auto": true, "correct": true, "detail": "got 11, want 12", "review": null, "turns": 13, "cost_usd": 0.008150609999999999, "error": null}
+{"qid": "C3", "arm": "B", "rep": 0, "auto": true, "correct": true, "detail": "got 204.64, want 204.64", "review": null, "turns": 2, "cost_usd": 0.0004933299999999999, "error": null}
+{"qid": "C1", "arm": "A", "rep": 2, "auto": true, "correct": true, "detail": "got 44, want 44", "review": null, "turns": 2, "cost_usd": 0.00046047000000000004, "error": null}
+{"qid": "P2", "arm": "A", "rep": 2, "auto": true, "correct": true, "detail": "got 0, want 0", "review": null, "turns": 2, "cost_usd": 0.0005411400000000001, "error": null}
+{"qid": "L2", "arm": "A", "rep": 0, "auto": false, "correct": false, "detail": "got 101.479, want 92.4483", "review": null, "turns": 2, "cost_usd": 0.0005817000000000001, "error": null}
+{"qid": "C1", "arm": "B", "rep": 2, "auto": true, "correct": true, "detail": "got 44, want 44", "review": null, "turns": 2, "cost_usd": 0.00047275, "error": null}
+{"qid": "P3", "arm": "B", "rep": 1, "auto": true, "correct": true, "detail": "got ['APRE', 'IX'], want ['APRE', 'IX']", "review": null, "turns": 2, "cost_usd": 0.00049492, "error": null}
+{"qid": "R7", "arm": "A", "rep": 1, "auto": false, "correct": false, "detail": "got 12, want 17", "review": null, "turns": 8, "cost_usd": 0.00348802, "error": null}
+{"qid": "L3", "arm": "B", "rep": 0, "auto": true, "correct": true, "detail": "got ['GPRK'], want ['GPRK']", "review": null, "turns": 3, "cost_usd": 0.00122793, "error": null}
+{"qid": "J5", "arm": "B", "rep": 2, "auto": true, "correct": true, "detail": "got 40.02, want 40.0227", "review": null, "turns": 2, "cost_usd": 0.00057312, "error": null}
+{"qid": "C5", "arm": "A", "rep": 0, "auto": true, "correct": true, "detail": "got 4.94, want 4.94", "review": null, "turns": 2, "cost_usd": 0.0004826800000000001, "error": null}
+{"qid": "L4", "arm": "A", "rep": 0, "auto": false, "correct": false, "detail": "got 33, want 29", "review": null, "turns": 5, "cost_usd": 0.0018428899999999998, "error": null}
+{"qid": "J3", "arm": "A", "rep": 0, "auto": true, "correct": true, "detail": "got 115, want 115", "review": null, "turns": 3, "cost_usd": 0.0009447100000000001, "error": null}
+{"qid": "C3", "arm": "A", "rep": 1, "auto": true, "correct": true, "detail": "got 204.64, want 204.64", "review": null, "turns": 2, "cost_usd": 0.00047853, "error": null}
+{"qid": "L1", "arm": "A", "rep": 0, "auto": false, "correct": false, "detail": "got ['AAPL', 'AMZN', 'GOOGL', 'META', 'MSFT', 'NVDA', 'SPCX', 'TSLA', 'TSM'], want ['AAPL', 'AMZN', 'AVGO', 'GOOGL', 'META', 'MSFT', 'NVDA', 'SPCX', 'TSLA', 'TSM']", "review": null, "turns": 2, "cost_usd": 0.0005028000000000001, "error": null}
+{"qid": "C1", "arm": "A", "rep": 1, "auto": true, "correct": true, "detail": "got 44, want 44", "review": null, "turns": 2, "cost_usd": 0.00045997000000000003, "error": null}
+{"qid": "L5", "arm": "A", "rep": 1, "auto": true, "correct": true, "detail": "got 'ADAM', want 'ADAM'", "review": null, "turns": 3, "cost_usd": 0.0011278500000000001, "error": null}
+{"qid": "J7", "arm": "B", "rep": 2, "auto": true, "correct": true, "detail": "got 416.161, want 416.161", "review": null, "turns": 2, "cost_usd": 0.0009660000000000001, "error": null}
+{"qid": "L3", "arm": "A", "rep": 2, "auto": true, "correct": true, "detail": "got ['GPRK'], want ['GPRK']", "review": null, "turns": 2, "cost_usd": 0.00084242, "error": null}
+{"qid": "J2", "arm": "A", "rep": 0, "auto": true, "correct": true, "detail": "got 0.734584, want 0.734584", "review": null, "turns": 2, "cost_usd": 0.0005703, "error": null}
+{"qid": "C2", "arm": "B", "rep": 0, "auto": true, "correct": true, "detail": "got 4.1, want 4.1", "review": null, "turns": 2, "cost_usd": 0.00055044, "error": null}
+{"qid": "R2", "arm": "B", "rep": 1, "auto": true, "correct": true, "detail": "got 92, want 92", "review": null, "turns": 7, "cost_usd": 0.00289156, "error": null}
+{"qid": "L1", "arm": "A", "rep": 2, "auto": false, "correct": false, "detail": "got ['AAPL', 'AMZN', 'GOOGL', 'META', 'MSFT', 'NVDA', 'SPCX', 'TSLA', 'TSM'], want ['AAPL', 'AMZN', 'AVGO', 'GOOGL', 'META', 'MSFT', 'NVDA', 'SPCX', 'TSLA', 'TSM']", "review": null, "turns": 2, "cost_usd": 0.0005304999999999999, "error": null}
+{"qid": "R1", "arm": "B", "rep": 1, "auto": false, "correct": false, "detail": "got 195, want 125", "review": null, "turns": 5, "cost_usd": 0.0019284900000000002, "error": null}
+{"qid": "C3", "arm": "B", "rep": 1, "auto": true, "correct": true, "detail": "got 204.64, want 204.64", "review": null, "turns": 2, "cost_usd": 0.0004933299999999999, "error": null}
+{"qid": "J5", "arm": "A", "rep": 0, "auto": true, "correct": true, "detail": "got 40.0227, want 40.0227", "review": null, "turns": 2, "cost_usd": 0.0005227200000000001, "error": null}
+{"qid": "L4", "arm": "B", "rep": 0, "auto": false, "correct": false, "detail": "got 31, want 29", "review": null, "turns": 10, "cost_usd": 0.00406585, "error": null}
+{"qid": "L4", "arm": "A", "rep": 2, "auto": false, "correct": false, "detail": "got 33, want 29", "review": null, "turns": 4, "cost_usd": 0.0016111900000000002, "error": null}
+{"qid": "J2", "arm": "B", "rep": 2, "auto": true, "correct": true, "detail": "got 0.734584, want 0.734584", "review": null, "turns": 2, "cost_usd": 0.0005387, "error": null}
+{"qid": "P1", "arm": "A", "rep": 0, "auto": true, "correct": true, "detail": "got 13.62, want 13.6199", "review": null, "turns": 4, "cost_usd": 0.0014689299999999998, "error": null}
+{"qid": "L3", "arm": "B", "rep": 1, "auto": true, "correct": true, "detail": "got ['GPRK'], want ['GPRK']", "review": null, "turns": 3, "cost_usd": 0.0011812799999999998, "error": null}
+{"qid": "J7", "arm": "A", "rep": 0, "auto": true, "correct": true, "detail": "got 416.161, want 416.161", "review": null, "turns": 4, "cost_usd": 0.0014991800000000001, "error": null}
+{"qid": "R6", "arm": "A", "rep": 2, "auto": true, "correct": true, "detail": "got 12, want 12", "review": null, "turns": 17, "cost_usd": 0.010344919999999999, "error": null}

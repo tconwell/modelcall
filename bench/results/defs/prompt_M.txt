@@ -1,0 +1,914 @@
+You are a data analyst. Answer the question about findata, a PostgreSQL 18 research database of SEC filings, Nasdaq listings and prices, market analytics and FRED macro series.
+
+Use the tools to look at the data and run read-only SQL (one statement per call; results show at most 50 rows, so aggregate in SQL). Check your answer against the data before giving it. When you have it, call the answer tool once with the value (a number, a string, or a list of strings, as the question asks), its unit, the SQL that produced it, and short notes. Give numbers in the unit the question asks for, as plain numbers. If the data cannot answer the question exactly, give your best answer and say why in the notes.
+
+The catalog of the database follows: schemas, tables and views, columns with their types, and the comments the database's owner wrote on them.
+
+labels.risk_factors_pilot (table): Pilot dataset with one row per risk factor in an SEC filing. Each row stores the factor’s heading and disclosure text, its position in the filing, and filing and registrant identifiers.
+  factor_id integer: Unique integer identifier for a risk-factor row in this pilot dataset.
+  accession text: SEC accession number identifying the filing that contains the risk factor. This text identifier pairs with ordinal to identify a factor within the filing.
+  cik text: SEC Central Index Key identifying the registrant associated with the filing. It is stored as text and is not a numeric measure.
+  ticker text: Stock ticker symbol associated with the filing’s registrant. A null means no symbol is recorded for the row.
+  sector text: Business sector label associated with the filing’s registrant. A null means no sector label is recorded for the row.
+  ordinal integer: Integer position of the risk factor in its filing’s risk-factor sequence. Positions are unique within a filing, not across the dataset.
+  group_heading text: Heading of the group under which the risk factor is listed. A null means no group heading is recorded for the factor.
+  heading text: Title of the individual risk factor, rather than the heading of the group it belongs to. The same title can occur on multiple rows.
+  body text: Narrative disclosure text for the individual risk factor, separate from its title. It describes the risk discussed in the filing.
+  heading_hash text: Hash of the individual risk-factor heading, stored as text. It can repeat across rows and does not identify a risk-factor row on its own.
+
+market.benchmark_quotes (table): Daily closing market quotes for benchmarks. Each row records one benchmark symbol on one quote date, with its closing value and any reported volume.
+  symbol text: Market quote symbol identifying the benchmark series. Together with the quote date, it uniquely identifies a quote.
+  quote_date date: Market date to which the closing quote and any reported volume apply. It is a date without a time of day, displayed as YYYY-MM-DD in ISO format.
+  close numeric: Closing value of the benchmark on the quote date, expressed in the benchmark's quoted units. The value must be greater than zero.
+  volume bigint: Trading volume reported with the benchmark quote for that date, stored as a whole number. A null means no volume is recorded, not zero volume.
+  date_modified timestamp with time zone: Timestamp recorded for maintenance of the quote row, separate from the market quote date. It represents an instant with time-zone-aware handling and defaults to the current timestamp on insert.
+
+market.betas (table): Historical estimates of how a security's returns move with a market benchmark, with alternative beta estimates and diagnostics. Each row represents one ticker, as-of date and model specification. The market.betas_latest view shows records for the table's most recent as-of date and adds company and classification details where available.
+  ticker text: Trading ticker of the security whose returns are analyzed. It identifies the security for this estimate, rather than the issuer as a whole.
+  as_of date: Reference date assigned to the beta estimate. It is a calendar date (ISO display YYYY-MM-DD) and cannot be earlier than the input data cutoff.
+  spec text: Code identifying the model specification used to compute the estimate. It distinguishes estimates for the same ticker and as-of date.
+  cik text: SEC Central Index Key of the issuer associated with the ticker, when recorded. It is a numeric identifier stored as text, not a quantity.
+  is_month_end boolean: Indicates whether the estimate is marked as a month-end snapshot. True means month-end; false means it is not marked as month-end.
+  data_through date: Cutoff date through which input data are included for the estimate. This date can precede, but cannot follow, the as-of date; ISO display is YYYY-MM-DD.
+  observations integer: Number of observations used to fit the beta model, counted as a whole number rather than as elapsed days.
+  beta double precision: Estimated sensitivity of the security's return to the benchmark return under the selected specification. It is a unitless slope: a beta of 1 means a one-percentage-point increase in benchmark return corresponds to a one-percentage-point increase in fitted security return, all else equal.
+  standard_error double precision: Estimated sampling uncertainty of the primary beta coefficient, in the same unitless scale as beta. A larger value indicates a less precise beta estimate.
+  r_squared double precision: Coefficient of determination for the fitted beta model. On the usual 0-to-1 scale for a regression with an intercept, 0.8 corresponds to 80% of the variation in security returns explained by the model.
+  alpha double precision: Intercept of the beta model: the fitted security return when the benchmark return is zero, in the model's return units.
+  beta_vasicek double precision: Beta adjusted by Vasicek shrinkage, which pulls the security's estimate toward a prior mean according to its estimated precision. It uses the same unitless scale as the primary beta.
+  shrinkage_group text: Code identifying the reference group used for beta shrinkage, when recorded. It describes the grouping used for adjustment, not the adjusted beta itself.
+  beta_blume double precision: Beta adjusted by the Blume method to reflect the tendency of betas to move toward the market beta of 1. It uses the same unitless scale as the primary beta.
+  beta_down double precision: Estimated sensitivity of the security's returns to the benchmark in down-market conditions. It is a unitless beta, not a measure of the size of the security's losses.
+  beta_dimson double precision: Dimson beta estimates benchmark sensitivity using benchmark returns at multiple time offsets to account for nonsynchronous trading. It uses the same unitless scale as the primary beta.
+  volatility double precision: Measure of how much the security's returns vary, in return units. A larger value indicates greater variability in the security's returns.
+  residual_volatility double precision: Measure of how much security returns vary around the returns fitted by the beta model, in return units. It describes variability left after accounting for the modeled benchmark effect.
+  max_drawdown double precision: Largest peak-to-later-trough decline in the security's value over the measurement period. It measures the loss relative to the preceding peak, rather than the worst single-period return.
+  flags text[]: Array of codes marking noteworthy conditions associated with the beta estimate. An empty array means no flags are recorded.
+  benchmark text: Identifier of the market reference series against which the security's return sensitivity is estimated.
+  calc_version text: Version identifier for the calculation that produced the estimate and its diagnostics. It tracks the calculation version separately from the model specification.
+  date_modified timestamp with time zone: Timestamp recorded for maintenance of the estimate row, separate from the as-of date and input cutoff. It represents an instant with time-zone-aware handling and defaults to the current timestamp on insert.
+
+market.betas_latest (view): Market beta estimates and diagnostics by security ticker and model specification for the single latest as-of date across all estimates. The view reads market.betas and looks up the company name by CIK and the sector and industry by ticker; estimates remain visible if those lookups fail.
+  ticker text: Trading symbol of the security whose beta was estimated. It identifies the security in the estimate and is used to look up its sector and industry.
+  as_of date: Reference date to which the estimate is assigned, stored as a calendar date. Every row in this view has the same date: the greatest as-of date in the beta history.
+  spec text: Text identifier for the model specification used to produce the estimate. It distinguishes estimates for the same ticker and as-of date.
+  cik text: SEC Central Index Key of the issuer associated with the estimated security. It is stored as text and used to look up the issuer name.
+  is_month_end boolean: Whether the estimate is marked as a month-end observation. True denotes month-end and false denotes an estimate not marked as month-end.
+  data_through date: Cutoff date for the data used in the estimate. It is a calendar date on or before the as-of date.
+  observations integer: Number of observations used to fit the estimate, stored as a whole-number count.
+  beta double precision: Estimated sensitivity of the security's return to the benchmark return. It is a unitless coefficient: a beta of 1 denotes a one-for-one fitted response, and a negative beta denotes a response in the opposite direction.
+  standard_error double precision: Estimated sampling uncertainty of the beta coefficient, expressed in the same unitless scale as beta. A larger standard error indicates a less precise estimate.
+  r_squared double precision: Coefficient of determination for the beta model, a unitless goodness-of-fit statistic. On the conventional fraction scale, 0.60 means the model explains 60% of the variation in the fitted returns.
+  alpha double precision: Estimated intercept of the beta model: the fitted security return when the benchmark return input is zero. It is expressed on the model's return scale.
+  beta_vasicek double precision: Beta after a Vasicek shrinkage adjustment, which pulls the security estimate toward a reference beta based on estimate uncertainty. It is a unitless coefficient on the same scale as beta.
+  shrinkage_group text: Text label identifying the reference group used for beta shrinkage.
+  beta_blume double precision: Beta after a Blume adjustment toward 1, the one-for-one benchmark response. It is a unitless coefficient on the same scale as beta.
+  beta_down double precision: Estimated sensitivity of the security's return to the benchmark in downside conditions. It is a unitless coefficient on the same scale as beta.
+  beta_dimson double precision: Beta adjusted for nonsynchronous trading using benchmark returns shifted in time as well as contemporaneous returns. It is a unitless coefficient on the same scale as beta.
+  volatility double precision: Measure of how much the security's returns vary over the estimation period. It is expressed in return units, with a larger value indicating greater variability.
+  residual_volatility double precision: Measure of variability in the security's returns that remains after the beta model is fitted. It is expressed in return units, with a larger value indicating that the fitted model leaves more variability unexplained.
+  max_drawdown double precision: Largest relative decline from a peak to a subsequent trough in the security's value over the measurement period. It measures loss, not the length of time the decline lasted.
+  flags text[]: Array of text markers attached to the estimate. An empty array means no markers are recorded and is the source default.
+  benchmark text: Text identifier of the market reference series whose returns are used to estimate beta. The benchmark defines what a value of beta is relative to.
+  calc_version text: Text identifier for the version of the calculation that produced the estimate. It records calculation provenance separately from the model specification.
+  date_modified timestamp with time zone: Modification timestamp recorded on the source estimate row, stored as a timestamp with time zone. It records an instant rather than the estimate's as-of date or input data cutoff.
+  company_name text: SEC issuer name looked up using the estimate's CIK. The name can be missing when no matching issuer record is available.
+  sector text: Broad business activity classification looked up in the security master by ticker. It can be missing if the lookup or classification is unavailable.
+  industry text: More specific business activity classification looked up in the security master by ticker. It can be missing if the lookup or classification is unavailable.
+
+market.company_listings (view): One row per matched SEC issuer ticker and Nasdaq listing record. The view matches the symbols exactly or after replacing hyphens with slashes in the SEC symbol, then ranks listings within each issuer to identify a preferred eligible listing.
+  cik text: SEC Central Index Key identifying the issuer associated with the listing. It is carried as text from the SEC ticker record and groups listings for primary selection.
+  ticker text: Trading symbol as supplied by the Nasdaq listing record. It can match the SEC symbol directly or use a slash where the SEC symbol uses a hyphen.
+  sec_ticker text: Ticker symbol as supplied by the SEC for the matched listing. The original SEC text is retained even when the match uses a slash in place of a hyphen.
+  name text: Name displayed for the listing in the Nasdaq source. It can describe the security as well as the issuer and is used in security classification and primary-listing ranking.
+  security_type text: Security class assigned from the Nasdaq ticker and listing name. The codes `common` and `depositary_receipt` are eligible for primary selection.
+  market_cap numeric: Market capitalization reported by the Nasdaq listing source. It is stored as a numeric amount and ranks larger values ahead of smaller values when earlier preferences tie; missing amounts rank last.
+  volume bigint: Trading volume reported by the Nasdaq listing source, stored as a whole-number count. Higher volume is preferred after market capitalization when earlier ranking criteria tie; missing counts rank last.
+  sector text: Broad business activity classification supplied by the Nasdaq listing source.
+  industry text: More specific business activity classification supplied by the Nasdaq listing source.
+  is_current boolean: Whether the Nasdaq listing record was updated within seven days of the latest update in the Nasdaq ticker source, including the cutoff. True means it meets the cutoff, false means it predates it, and null means the comparison could not be made.
+  is_primary boolean: True identifies the issuer's top-ranked listing if it is common stock or a depositary receipt; other listings with a known type are false. The ranking considers type eligibility, source freshness, common-stock preference, wording in the listing name, market capitalization, volume, and finally ticker, in that order. A top-ranked listing with unknown type can return null.
+
+market.cycle_sensitivities (table): Estimates how a company-level measure responds to an economic-cycle series at different quarterly leads. Each row is one company, series and lead, with the estimated sensitivity, regression diagnostics, and a flag for the selected lead.
+  cik text: SEC Central Index Key identifying the company whose cycle sensitivity is estimated. It is a numeric identifier stored as text, not a ticker or a quantity.
+  series_id text: Text code identifying the economic-cycle time series used in the regression. The same series code can be used across companies and quarterly leads.
+  lead_quarters integer: Time offset used to align the company measure and the cycle series for the regression. It is measured in whole quarters; zero denotes no shift.
+  coefficient double precision: Estimated change in the modeled company measure for a one-unit increase in the cycle-series input, at the specified lead. The sign indicates the direction of the estimated association.
+  standard_error double precision: Estimated sampling uncertainty of the sensitivity coefficient, in the same units as the coefficient. It is nonnegative; a null means no standard error is reported.
+  t_stat double precision: Signed test statistic for whether the sensitivity coefficient differs from zero. It expresses the estimate in standard-error units; a null means no statistic is reported.
+  p_value double precision: Unadjusted probability, assuming a zero coefficient, of obtaining a test statistic at least as extreme as the one observed. It is a fraction from 0 to 1, not a percentage; a null means no p-value is reported.
+  q_value double precision: False-discovery-rate measure for the coefficient test after accounting for multiple comparisons. It is a fraction from 0 to 1; smaller values indicate stronger evidence after adjustment, and a null means no q-value is reported.
+  significant boolean: Whether the coefficient meets the calculation’s statistical significance criterion. True means it meets the criterion, false means it does not, and null means no decision is recorded.
+  is_best_lead boolean: Whether this quarterly lead was selected as the best lead for the company and cycle series. True marks a selected lead; false marks one not selected.
+  r_squared double precision: Coefficient of determination for the regression at this lead. On the usual in-sample scale, 0 means no variation explained and 1 means all variation explained; a null means no fit statistic is reported.
+  observations integer: Number of aligned data observations used to estimate the regression at this lead. It is a whole-number count of model inputs, not the elapsed number of quarters.
+  first_quarter date: First quarter included in the regression sample for this lead. It is recorded as a calendar date representing the quarter.
+  last_quarter date: Last quarter included in the regression sample for this lead. It is recorded as a calendar date representing the quarter.
+  calc_version text: Text label identifying the version of the calculation that produced the sensitivity results. It identifies the calculation method or implementation, not the date it ran.
+  date_modified timestamp with time zone: System timestamp for when the result row was recorded or modified, separate from the regression’s observation dates. It represents an instant and may display in the session time zone.
+
+market.industry_cohesion (table): Summarizes how closely market behavior moves together within a classification group. Each row describes one group at one classification level on one snapshot date, with the member count and mean and median correlations.
+  group_level text: Classification tier at which the cohesion statistics are calculated. It is stored as a text category and determines how to interpret the group name.
+  group_name text: Name of the classification group whose cohesion is summarized. Interpret the text label together with the classification tier in group_level.
+  as_of date: Snapshot date the cohesion statistics are reported for. The input data can end on this date or earlier, as recorded in data_through.
+  is_month_end boolean: Whether the snapshot is designated as a month-end result. True marks a month-end snapshot; false marks a snapshot not designated as month-end.
+  members integer: Number of members in the classification group for this cohesion snapshot. It is a whole-number member count, not a count of correlations.
+  mean_correlation double precision: Average of the correlations used to measure cohesion within the group. It is unitless on a −1 to +1 scale: positive values indicate positive co-movement on average, negative values indicate inverse co-movement, and values near zero can reflect weak or offsetting correlations.
+  median_correlation double precision: Midpoint of the correlations used to measure cohesion within the group. It is unitless on a −1 to +1 scale; a positive median indicates positive co-movement at the midpoint and a negative median indicates inverse co-movement.
+  data_through date: End date of the input data covered by the cohesion calculation. It may equal the snapshot date or precede it, but cannot be later.
+  calc_version text: Text label identifying the version of the calculation that produced the cohesion statistics. It identifies the calculation method or implementation, not the snapshot date.
+  date_modified timestamp with time zone: System timestamp for when the cohesion row was recorded or modified, distinct from the snapshot date and input cutoff date. It represents an instant and may display in the session time zone.
+
+market.industry_exposures (table): Historical market and industry exposure estimates, with one row per security ticker and as-of date. Each row records the peer group, model estimates, and input cutoff for that snapshot; the latest view selects the newest snapshot across all tickers.
+  ticker text: Trading symbol of the security whose exposure is estimated. This text identifier and the as-of date together identify the snapshot record.
+  as_of date: Snapshot date the exposure estimates are reported for. It is a calendar date, with no time of day, and cannot precede the input data cutoff.
+  cik text: SEC Central Index Key of the registrant associated with the security. It is a numeric identifier stored as text and used to look up the company name in the latest view.
+  is_month_end boolean: Whether the as-of date is designated as a month-end snapshot. True denotes a month-end snapshot; false denotes another snapshot.
+  group_level text: Classification level of the peer group used for the industry exposure estimate. This text label says how broad the group is; the group name identifies the specific group at that level.
+  group_name text: Name of the peer group used for the industry exposure estimate. Read this text label together with the classification level to identify the group.
+  group_size integer: Number of securities in the peer group used for the industry exposure estimate. This is a whole-number count of group members, not a count of return observations.
+  observations integer: Number of return observations used to estimate exposure for the security in this snapshot. The unit is observations, counted as whole numbers.
+  beta_market double precision: Estimated sensitivity of the security's return to the market factor. Beta is a signed, unitless coefficient; a positive value indicates that the modeled return moves with the factor.
+  beta_industry double precision: Estimated sensitivity of the security's return to the industry factor. Beta is a signed, unitless coefficient; a positive value indicates that the modeled return moves with the factor.
+  industry_t_stat double precision: Signed, unitless t-statistic for the industry beta, expressing how many estimated standard errors the coefficient is above or below zero.
+  market_share double precision: Share of the security's return variation attributed to the market factor by the exposure model. This is a unitless attribution measure, not a beta or a company's share of sales.
+  industry_share double precision: Share of the security's return variation attributed to the industry factor by the exposure model. This is a unitless attribution measure, not the industry's beta.
+  specific_share double precision: Share of the security's return variation attributed to security-specific effects rather than to the market or industry factors. This is a unitless attribution measure.
+  data_through date: Cutoff date through which input data are included in the exposure estimate. It is a calendar date, with no time of day, and must be on or before the as-of date.
+  calc_version text: Text identifier for the version of the calculation that produced the exposure estimates. Use it to distinguish estimates produced under different calculation versions.
+  date_modified timestamp with time zone: Timestamp recorded for the insertion or modification of the exposure row, separate from the snapshot date and input cutoff. It stores an instant with time-zone-aware semantics and defaults to the current timestamp on insert.
+
+market.industry_exposures_latest (view): Market and industry exposure estimates for securities in the newest snapshot, at one exposure record per ticker. The view selects the single latest as-of date across the history table, not the latest date for each ticker, and looks up company names by SEC CIK without dropping unmatched exposures.
+  ticker text: Trading symbol of the security whose exposure is estimated in the latest snapshot. Only tickers present on the single latest as-of date appear in the view.
+  as_of date: Reporting date of the latest exposure snapshot. This is a calendar date with no time of day and is the same for all rows in the view.
+  cik text: SEC Central Index Key of the registrant associated with the security. This numeric identifier is stored as text and used to look up the company name.
+  is_month_end boolean: Whether the exposure row is designated as a month-end snapshot. True denotes a month-end snapshot; false denotes another snapshot.
+  group_level text: Classification level of the peer group used for the latest industry exposure estimate. This text label says how broad the group is; the group name identifies the specific group at that level.
+  group_name text: Name of the peer group used for the latest industry exposure estimate. Read this text label with the classification level to identify the group.
+  group_size integer: Number of securities in the peer group used for the latest industry exposure estimate. This is a whole-number count of group members, not a count of return observations.
+  observations integer: Number of return observations used to estimate exposure for the security in the latest snapshot. The unit is observations, counted as whole numbers.
+  beta_market double precision: Estimated sensitivity of the security's return to the market factor in the latest snapshot. Beta is a signed, unitless coefficient; a positive value indicates that the modeled return moves with the factor.
+  beta_industry double precision: Estimated sensitivity of the security's return to the industry factor in the latest snapshot. Beta is a signed, unitless coefficient; a positive value indicates that the modeled return moves with the factor.
+  industry_t_stat double precision: Signed, unitless t-statistic for the latest industry beta, expressing how many estimated standard errors the coefficient is above or below zero.
+  market_share double precision: Share of the security's return variation attributed to the market factor in the latest exposure estimate. This is a unitless attribution measure, not a beta or a company's share of sales.
+  industry_share double precision: Share of the security's return variation attributed to the industry factor in the latest exposure estimate. This is a unitless attribution measure, not the industry's beta.
+  specific_share double precision: Share of the security's return variation attributed to security-specific effects rather than to the market or industry factors in the latest exposure estimate. This is a unitless attribution measure.
+  data_through date: Cutoff date through which input data are included in the latest exposure estimate. It is a calendar date with no time of day and is on or before the snapshot's as-of date.
+  calc_version text: Text identifier for the version of the calculation that produced the latest exposure estimate. It comes from the source exposure row, not from the view itself.
+  date_modified timestamp with time zone: Timestamp recorded for the insertion or modification of the underlying exposure row. It is a time-zone-aware instant from the history table, not the time the view was queried or the company name was updated.
+  company_name text: Company or registrant name recorded in the SEC lookup for the exposure row's CIK. It is displayed as text and can be null when the lookup supplies no name.
+
+market.macro_sensitivities (table): Historical estimates of how stocks, industries, and sectors respond to macroeconomic factors, with model statistics and input-data cutoffs. Each row represents one entity type, entity, factor, and as-of date; the latest-date snapshot is available in market.macro_sensitivities_latest.
+  entity_type text: Level of the entity whose sensitivity is estimated. Allowed lowercase values are `stock`, `industry`, and `sector`.
+  entity text: Text identifier for the stock, industry, or sector whose sensitivity is estimated. Interpret it together with `entity_type`.
+  as_of date: Snapshot date the sensitivity estimate represents, expressed as a calendar date without a time. Input data cannot extend past this date.
+  factor text: Text label for the macroeconomic factor whose relationship with the entity is estimated.
+  cik text: SEC Central Index Key of the associated registrant, stored as text so any leading zeros are preserved. Null means no CIK is recorded for the row.
+  is_month_end boolean: Whether the snapshot is classified as month-end. True marks a month-end snapshot; false marks any other snapshot.
+  coefficient double precision: Estimated change in the modeled entity outcome for a one-unit increase in the factor as modeled. Positive and negative values indicate increases and decreases, respectively, on the modeled outcome scale.
+  standard_error double precision: Estimated sampling uncertainty of the sensitivity coefficient. It is nonnegative and uses the same units as the coefficient; null means no standard error is reported.
+  t_stat double precision: Signed test statistic for the coefficient, measured in standard errors from zero. It is unitless; null means no test statistic is reported.
+  p_value double precision: Unadjusted probability, under the null hypothesis of zero sensitivity, of a test result at least as extreme as the one observed. Expressed as a fraction from 0 to 1; null means no p-value is reported.
+  q_value double precision: Measure of statistical significance after accounting for multiple tests, on a false-discovery-rate scale. Expressed as a fraction from 0 to 1; null means no q-value is reported.
+  significant boolean: Whether the sensitivity meets the calculation's statistical significance criterion. True means it meets the criterion, false means it does not, and null means no decision is recorded.
+  same_sign_as_previous boolean: Whether the coefficient and its previous comparison estimate have the same sign. True means the signs agree, false means they differ, and null means no comparison result is recorded.
+  observations integer: Number of data observations used to fit the model that produced the sensitivity estimate. Stored as a whole-number count.
+  r_squared double precision: Coefficient of determination for the fitted model, reported as a unitless fraction rather than a percentage. In the usual 0-to-1 interpretation, 0 means no variation explained and 1 means a perfect fit; null means no fit statistic is reported.
+  data_through date: Input-data cutoff for the estimate, expressed as a calendar date without a time. It is on or before the snapshot's `as_of` date.
+  calc_version text: Text identifier for the version of the calculation that produced the sensitivity estimate.
+  date_modified timestamp with time zone: Recorded modification time of the stored estimate, represented as a timestamp with time zone. This is a record timestamp, not the estimate's snapshot date or input-data cutoff.
+
+market.macro_sensitivities_latest (view): Snapshot of macroeconomic factor sensitivities at the single most recent as-of date in market.macro_sensitivities. Each row represents one entity type, entity, and factor at that date; older rows are not carried forward for missing combinations.
+  entity_type text: Level of the entity whose sensitivity is estimated. Allowed lowercase values are `stock`, `industry`, and `sector`.
+  entity text: Text identifier for the stock, industry, or sector whose sensitivity is estimated. Interpret it together with `entity_type`.
+  as_of date: Snapshot date the sensitivity estimate represents, expressed as a calendar date without a time. Every row in this view has the same date: the maximum `as_of` in the source history.
+  factor text: Text label for the macroeconomic factor whose relationship with the entity is estimated.
+  cik text: SEC Central Index Key of the associated registrant, stored as text so any leading zeros are preserved. Null means no CIK is recorded for the row.
+  is_month_end boolean: Whether the snapshot is classified as month-end. True marks a month-end snapshot; false marks any other snapshot.
+  coefficient double precision: Estimated change in the modeled entity outcome for a one-unit increase in the factor as modeled. Positive and negative values indicate increases and decreases, respectively, on the modeled outcome scale.
+  standard_error double precision: Estimated sampling uncertainty of the sensitivity coefficient. It is nonnegative and uses the same units as the coefficient; null means no standard error is reported.
+  t_stat double precision: Signed test statistic for the coefficient, measured in standard errors from zero. It is unitless; null means no test statistic is reported.
+  p_value double precision: Unadjusted probability, under the null hypothesis of zero sensitivity, of a test result at least as extreme as the one observed. Expressed as a fraction from 0 to 1; null means no p-value is reported.
+  q_value double precision: Measure of statistical significance after accounting for multiple tests, on a false-discovery-rate scale. Expressed as a fraction from 0 to 1; null means no q-value is reported.
+  significant boolean: Whether the sensitivity meets the calculation's statistical significance criterion. True means it meets the criterion, false means it does not, and null means no decision is recorded.
+  same_sign_as_previous boolean: Whether the coefficient and its previous comparison estimate have the same sign. True means the signs agree, false means they differ, and null means no comparison result is recorded; the view uses the comparison from the history table.
+  observations integer: Number of data observations used to fit the model that produced the sensitivity estimate. Stored as a whole-number count.
+  r_squared double precision: Coefficient of determination for the fitted model, reported as a unitless fraction rather than a percentage. In the usual 0-to-1 interpretation, 0 means no variation explained and 1 means a perfect fit; null means no fit statistic is reported.
+  data_through date: Input-data cutoff for the estimate, expressed as a calendar date without a time. It is on or before the snapshot's `as_of` date.
+  calc_version text: Text identifier for the version of the calculation that produced the sensitivity estimate.
+  date_modified timestamp with time zone: Recorded modification time of the stored source estimate, represented as a timestamp with time zone. This is a record timestamp, not the date used to select the latest snapshot.
+
+market.peers (table): Historical snapshots of ranked market peers. Each row records the peer at one rank for a focal ticker on one snapshot date, along with correlation and industry and sector match indicators. The peers_latest view exposes the most recent snapshot.
+  ticker text: Trading symbol of the focal security for which peers are ranked. Stored as text and forms part of the row key with as_of and rank.
+  as_of date: Calendar date of the peer-ranking snapshot. It is part of the row key and is on or after data_through.
+  rank integer: Integer position of the peer in the ranking for a focal ticker on the snapshot date. A position is used at most once per ticker and date.
+  peer_ticker text: Trading symbol of the security occupying this rank in the focal ticker's peer list. Stored as text.
+  cik text: SEC Central Index Key identifying the registrant associated with the focal ticker. This is a digit-based identifier stored as text; peers_latest uses it to look up the company name.
+  peer_cik text: SEC Central Index Key identifying the registrant associated with the peer ticker. This is a digit-based identifier stored as text; peers_latest uses it to look up the peer name.
+  is_latest boolean: Stored recency flag for the peer-ranking record: true marks it as latest and false does not. The peers_latest view selects by snapshot date rather than by this flag.
+  correlation double precision: Correlation between the focal and peer series over the full calculation window. This unitless coefficient is on a −1 to +1 scale: positive means the series tend to move together, negative means they tend to move in opposite directions, and zero means no association as measured by the coefficient.
+  correlation_first_half double precision: Correlation between the focal and peer series over the earlier half of the calculation window. It uses the same unitless −1 to +1 scale as correlation: positive for movement together and negative for movement in opposite directions.
+  correlation_second_half double precision: Correlation between the focal and peer series over the later half of the calculation window. It uses the same unitless −1 to +1 scale as correlation: positive for movement together and negative for movement in opposite directions.
+  observations integer: Number of paired observations used to calculate the focal-to-peer correlation. Each observation counts once as a pair, not as a calendar day.
+  same_industry boolean: Whether the focal and peer securities have the same industry classification. True means they match, false means they differ, and null means no comparison result is recorded.
+  same_sector boolean: Whether the focal and peer securities have the same sector classification. True means they match, false means they differ, and null means no comparison result is recorded.
+  data_through date: Calendar date through which input data is covered for the peer calculation. It can equal but cannot be later than the snapshot date, as_of.
+  calc_version text: Version label of the calculation method that produced the peer result. Stored as text.
+  date_modified timestamp with time zone: Recorded modification time of the peer-ranking row, distinct from the snapshot date and input cutoff. Stored as a timestamp with time zone and defaults to the current timestamp when omitted on insert.
+
+market.peers_latest (view): Ranked market peers for the latest snapshot date across the entire peers table. Each row presents one focal ticker and rank from that snapshot, with company names looked up by SEC CIK when available.
+  ticker text: Trading symbol of the focal security for which peers are ranked in the latest snapshot. Stored as text.
+  as_of date: Calendar date of the latest peer-ranking snapshot across the entire peers table. The date is the same for every row in the view.
+  rank integer: Integer position of the peer in the focal ticker's ranking for the latest snapshot. The position is carried through from peers, not recalculated by the view.
+  peer_ticker text: Trading symbol of the security occupying this rank in the focal ticker's latest-snapshot peer list. Stored as text.
+  cik text: SEC Central Index Key identifying the registrant associated with the focal ticker. This digit-based text identifier is used to look up company_name.
+  peer_cik text: SEC Central Index Key identifying the registrant associated with the peer ticker. This digit-based text identifier is used to look up peer_name.
+  is_latest boolean: Stored recency flag copied from the peer-ranking record: true marks it as latest and false does not. The view selects the latest snapshot by as_of, not by this flag.
+  correlation double precision: Correlation between the focal and peer series over the full calculation window for the snapshot. This unitless coefficient is on a −1 to +1 scale: positive means the series tend to move together, negative means they tend to move in opposite directions, and zero means no association as measured by the coefficient.
+  correlation_first_half double precision: Correlation between the focal and peer series over the earlier half of the calculation window. It uses the same unitless −1 to +1 scale as correlation: positive for movement together and negative for movement in opposite directions.
+  correlation_second_half double precision: Correlation between the focal and peer series over the later half of the calculation window. It uses the same unitless −1 to +1 scale as correlation: positive for movement together and negative for movement in opposite directions.
+  observations integer: Number of paired observations used to calculate the focal-to-peer correlation. Each observation counts once as a pair, not as a calendar day.
+  same_industry boolean: Whether the focal and peer securities have the same industry classification. True means they match, false means they differ, and null means no comparison result is recorded.
+  same_sector boolean: Whether the focal and peer securities have the same sector classification. True means they match, false means they differ, and null means no comparison result is recorded.
+  data_through date: Calendar date through which input data is covered for the peer calculation. It can equal but cannot be later than the view's snapshot date, as_of.
+  calc_version text: Version label of the calculation method that produced the peer result in this snapshot. Stored as text.
+  date_modified timestamp with time zone: Recorded modification time of the underlying peer-ranking row, not the time the view was queried. It is a timestamp with time zone copied from peers.
+  company_name text: Name of the focal ticker's SEC registrant, looked up by cik. The name is text and is null when the lookup does not supply a name.
+  peer_name text: Name of the peer ticker's SEC registrant, looked up by peer_cik. The name is text and is null when the lookup does not supply a name.
+
+market.price_adjustments (table): Log of detected changes to historical prices, with one row per security ticker and detection timestamp. Each entry records the affected date span, the number of changed days, the price factor if recorded, and the number of rows replaced.
+  ticker text: Market security symbol identifying the security whose historical prices changed. It matches the ticker in the securities reference table.
+  detected_at timestamp with time zone: Instant when the historical price change was detected. Stored as a time-zone-aware timestamp and defaults to the current timestamp when omitted.
+  first_changed_date date: Earliest price-history date recorded as changed in this adjustment. It is a calendar date, not the date the change was detected.
+  last_changed_date date: Latest price-history date recorded as changed in this adjustment. Together with the first changed date it bounds the affected history, without implying that every date in between changed.
+  changed_days integer: Number of price-history dates recorded as changed in the adjustment. This is a whole-day count, not the elapsed length of the date span.
+  price_factor numeric: Multiplicative factor describing the scale of the historical price change. It is a unitless decimal on a multiplier scale (1 means no change in scale); null means no factor was recorded.
+  rows_replaced integer: Number of price-history rows replaced for the adjustment. It counts records, not distinct dates.
+
+market.price_breaks (table): Register of reviewed discontinuities in security price histories, with one row per security ticker and break date. Each entry records the type of break, confirmation status, evidence, and a price ratio or source link when recorded.
+  ticker text: Market security symbol identifying the security with the price break. It matches the ticker in the securities reference table.
+  break_date date: Calendar date assigned to the discontinuity in the security’s price history. It identifies the break for a ticker and is separate from the review date.
+  kind text: Classification of the price break. Allowed codes are `unadjusted_split` (split not reflected in adjusted prices), `unadjusted_reverse_split` (reverse split not reflected), `unadjusted_spin_off` (spin-off not reflected), `basis_change` (change in price basis), and `bad_print` (erroneous price observation).
+  status text: Confirmation status of the recorded price break. Allowed codes are `confirmed` (the break has been verified) and `unconfirmed` (the break has not been verified).
+  price_ratio double precision: Ratio of the two prices compared across the break. It is unitless and expressed as a multiple, not a percentage (1 means the compared prices are equal); null means no ratio was recorded.
+  evidence text: Text describing the observations or sources that support the price-break record and its review. A separate source link may be recorded in `source_url`.
+  source_url text: Web address of a source used to support the price-break review. Null means no source link was recorded.
+  reviewed_on date: Calendar date on which the price break was reviewed. This is the review date, not the date of the break or the row’s modification timestamp.
+  date_modified timestamp with time zone: Recorded instant of the last modification to the price-break record. Stored as a time-zone-aware timestamp and defaults to the current timestamp when omitted.
+
+market.securities (table): Reference list of market securities, with one row per market ticker. It records market, SEC and quote identifiers, classification and observation dates; price-adjustment and price-break records use the market ticker to identify the security.
+  ticker text: Market symbol that uniquely identifies a security in this reference list. Price-adjustment and price-break records use this symbol to identify the affected security.
+  cik text: SEC Central Index Key identifying the registrant associated with the security. It is a digit identifier stored as text, may be shared by multiple securities, and is null when no CIK is recorded.
+  sec_ticker text: Ticker symbol for the security in SEC ticker data. It can differ in spelling from the market ticker and is null when no SEC symbol is recorded.
+  quote_symbol text: Symbol used to look up price quotes for the security. It is stored separately from the market ticker and the SEC ticker.
+  name text: Display name of the security or listing. The name may include share-class or instrument wording; null means no name was recorded.
+  security_type text: Classification of the security by instrument type. Codes such as `common` and `depositary_receipt` distinguish common equity from depositary receipts.
+  is_primary boolean: Whether the security is designated as the issuer’s primary listing. `true` means designated and `false` means not designated; the default is `false`.
+  sector text: Broad economic sector assigned to the security, grouping more specific industries. Null means no sector was recorded.
+  industry text: Specific line-of-business classification assigned to the security. It is more detailed than the sector; null means no industry was recorded.
+  classified_on date: Calendar date on which the security’s classification was assigned. It is separate from the dates when the security was first and last observed.
+  first_seen date: Earliest calendar date on which the security was observed for this reference list. It records an observation, not the security’s original listing date.
+  last_seen date: Most recent calendar date on which the security was observed for this reference list. This date does not by itself indicate that the security was delisted or ceased trading.
+  date_modified timestamp with time zone: Recorded instant of the last modification to the security reference record. Stored as a time-zone-aware timestamp and defaults to the current timestamp when omitted.
+
+nasdaq.company_profile (table): Company identity, business classifications, and descriptive and contact details for a listed security, one row per ticker. Match to company summary snapshots on ticker; a profile can match multiple snapshot dates, and some summary rows have no profile.
+  ticker text: Trading identifier used to key the security's profile. It is required and unique in this table and can match multiple dated summary rows.
+  company_name text: Display name of the company associated with the security. Names can include punctuation and corporate suffixes and can recur across tickers.
+  symbol text: Trading symbol recorded in the company profile for the listed security. The separate ticker field is the profile key.
+  address text: Physical or mailing address for contacting the company, stored as text.
+  phone text: Telephone number for contacting the company, stored as text.
+  industry text: Detailed business classification assigned to the company, more specific than sector. Values are text labels from the same observed 152-label set as company_summary.industry.
+  sector text: Broad business classification assigned to the company. Observed labels are Basic Materials, Consumer Discretionary, Consumer Staples, Energy, Finance, Health Care, Industrials, Miscellaneous, Real Estate, Technology, Telecommunications, and Utilities.
+  region text: Broad geographic region associated with the company. Observed labels are Africa, Asia, Australia and South Pacific, Caribbean, Europe, Middle East, North America, and South America.
+  company_description text: Narrative describing the company and its business activities, stored as free text.
+  company_url text: Web address for the company's website, stored as text.
+  date_modified timestamp with time zone: Timestamp for the profile record's modification. It is stored with time-zone semantics and defaults to the current timestamp on insertion when omitted.
+
+nasdaq.company_summary (table): Listing, trading, valuation, and dividend snapshot for a security, one row per ticker and insertion date. Join to company profiles by ticker to add company details where a profile exists.
+  ticker text: Trading identifier for the security described by the snapshot. It forms the required key with insert_date and is the matching field for company_profile.
+  insert_date date: Calendar date used to record when the summary snapshot was inserted, not the security's trading date. It is required, forms the key with ticker, and defaults to the current date when omitted.
+  exchange text: Code for the exchange or listing tier associated with the security. Observed codes are NYSE, NASDAQ-CM, NASDAQ-GS, NASDAQ-GM, AMEX, and BATS.
+  sector text: Broad business classification of the company recorded in the security snapshot. Observed labels are Basic Materials, Consumer Discretionary, Consumer Staples, Energy, Finance, Health Care, Industrials, Miscellaneous, Real Estate, Technology, Telecommunications, and Utilities.
+  industry text: Detailed business classification of the company recorded in the security snapshot, more specific than sector. Values are text labels from the same observed 152-label set as company_profile.industry.
+  one_year_target numeric: Target price per share for the security over a one-year horizon. It is a price estimate, not an observed trade price.
+  today_high_low text: Highest and lowest prices per share reported for the trading session represented in the snapshot, high first. Values are dollar-prefixed amounts separated by a slash, with no spaces and zero to four decimal places observed per amount; the two prices can be equal.
+  share_volume bigint: Number of shares traded for the security in the trading session reported in the snapshot. It is stored as a whole-share count.
+  average_volume bigint: Average number of shares traded per trading session over a lookback period. It is stored as a whole-share count.
+  previous_close numeric: Closing price per share from the trading session preceding the session represented in the snapshot.
+  fifty_two_week_high_low text: Highest and lowest prices per share reported over the trailing 52 weeks, high first. Values are dollar-prefixed amounts separated by a slash, with no spaces and zero to four decimal places observed per amount.
+  market_cap numeric: Market value of the company's outstanding equity reported for the security, rather than the price of one share.
+  pe_ratio numeric: Price-to-earnings multiple: the share price divided by reported earnings per share. It is a unitless multiple, not a percentage.
+  forward_pe_one_year numeric: Forward price-to-earnings multiple: the share price divided by estimated earnings per share for a one-year forward period. It is a unitless multiple, not a percentage.
+  earnings_per_share numeric: Company earnings attributable to each share for the reporting period, expressed as a monetary amount per share.
+  annualized_dividend numeric: Dividend amount per share expressed at an annual rate, not the amount of an individual payment.
+  ex_dividend_date date: First trading date on which a buyer of the security is not entitled to the associated dividend. Stored as a calendar date without a time.
+  dividend_payment_date date: Calendar date on which the associated dividend is scheduled to be paid to eligible holders. It is distinct from the ex-dividend date, which determines when new buyers no longer qualify.
+  dividend_yield numeric: Annualized dividend per share relative to the security's share price. It measures dividend income per unit of share price, excluding price gains or losses.
+  date_modified timestamp with time zone: Timestamp for the summary record's modification, distinct from the insertion date in the snapshot key. It is stored with time-zone semantics and defaults to the current timestamp on insertion when omitted.
+
+nasdaq.historical_quotes (table): Daily trading quotes for securities in the Nasdaq dataset, with one row per ticker and trading date. Each row includes opening, high, low and closing prices and trading volume; the ticker matches the symbol in nasdaq.tickers.
+  ticker text: Trading symbol of the quoted security, used with the quote date to identify a daily quote. Observed symbols are 1–6 characters, using uppercase letters with an optional caret and single-letter suffix.
+  quote_date date: Trading date covered by the daily quote. It is a calendar date with no time of day and identifies a quote together with the ticker.
+  high numeric: Highest trading price reported for the security on the quote date, in currency per traded unit.
+  low numeric: Lowest trading price reported for the security on the quote date, in currency per traded unit.
+  open numeric: Opening trading price reported for the security on the quote date, in currency per traded unit.
+  close numeric: Closing trading price reported for the security on the quote date, in currency per traded unit.
+  volume bigint: Reported trading activity for the security on the quote date, measured as a whole-number count of shares or other security units traded.
+  value numeric: Additional numeric measure associated with the security’s daily quote, separate from the explicitly named price and volume fields.
+  date_modified timestamp with time zone: Database record timestamp for the daily quote, stored as a time-zone-aware instant. It defaults to the current timestamp on insert and is separate from the trading date.
+
+nasdaq.key_executives (table): Recorded executive roles for companies associated with securities in the Nasdaq dataset. One row represents a named person and reported role for a ticker on a given record-insertion date.
+  ticker text: Trading symbol of the security whose associated company the executive record describes. The ticker is part of the key along with the executive name, title and insertion date.
+  name text: Reported personal name of the executive who holds the recorded role for the company associated with the ticker.
+  title text: Reported job title or leadership role held by the named person at the company associated with the ticker.
+  insert_date date: Calendar date the executive-role record was entered. It defaults to the database’s current date and does not represent the executive’s appointment date.
+  date_modified timestamp with time zone: Database record timestamp for the executive-role entry, stored as a time-zone-aware instant. It defaults to the current timestamp on insert.
+
+nasdaq.nonexistent_tickers (table): Ticker symbols flagged as not found, with one row per symbol. A symbol can be flagged here and still have a row in nasdaq.tickers or historical quote records.
+  ticker text: Trading symbol flagged as not found. Each symbol appears at most once in this table and can still be present in the ticker directory.
+  date_modified timestamp with time zone: Database record timestamp for the not-found ticker entry, stored as a time-zone-aware instant. It defaults to the current timestamp on insert.
+
+nasdaq.tickers (table): Nasdaq dataset directory of securities, with one row per trading symbol. It records the listing name, market figures and classifications, and provides the symbol used by the historical quote and not-found ticker tables.
+  ticker text: Trading symbol that uniquely identifies a security in the directory. It is the symbol used to look up related quote and not-found records.
+  name text: Display name of the listed security. It can be an issuer name or include instrument details such as a note’s coupon and maturity or a warrant designation.
+  last_sale numeric: Most recent sale price reported for the security in the directory snapshot, in currency per traded unit.
+  net_change numeric: Signed price change from the comparison price to the reported last sale, in currency per traded unit. Positive means an increase, negative a decrease, and zero no change.
+  percent_change numeric: Relative change in the last sale price from its comparison price, expressed as a percentage. Positive means an increase, negative a decrease, and zero no change.
+  volume bigint: Reported trading volume for the security in the directory snapshot, measured as a whole-number count of shares or other security units traded.
+  market_cap numeric: Reported market capitalization associated with the listing: the market value of outstanding equity, expressed as a monetary amount. A null indicates that no amount is recorded.
+  country text: Country or market territory attributed to the issuer in the listing data. Values are display names rather than country codes; a null means no country is recorded.
+  ipo_year integer: Calendar year of the initial public offering reported for the listing, stored as a whole-number year. A null means that no IPO year is recorded.
+  industry text: Detailed business classification reported for the listing, finer-grained than sector. Values are descriptive labels; a null means no industry is recorded.
+  sector text: Broad business classification reported for the listing, coarser than industry. A null means no sector is recorded.
+  listing_url text: Web address of the listing page for the security identified by the ticker. It points to the listing rather than the issuer’s corporate website.
+  date_modified timestamp with time zone: Database record timestamp for the ticker directory entry, stored as a time-zone-aware instant. It defaults to the current timestamp on insert and is not the trade timestamp for the last sale.
+
+ops.pipeline_errors (table): One row records one error associated with a pipeline run. It identifies the affected entity and records the error message and occurrence time; a run in ops.pipeline_runs can have multiple error records.
+  error_id bigint: Unique identifier for an individual pipeline error record. The database assigns a 64-bit integer from a sequence by default.
+  run_id uuid: UUID identifying the pipeline run associated with this error. References ops.pipeline_runs.run_id and can recur across errors from the same run.
+  entity text: Identifies the item affected by the error within the pipeline run. Recorded as required text.
+  error_message text: Diagnostic text describing what went wrong in the recorded pipeline error. The same message may appear on multiple error records.
+  occurred_at timestamp with time zone: Recorded instant when the pipeline error occurred. Stored as a time zone–aware timestamp and defaults to the current transaction’s start time if omitted.
+
+ops.pipeline_runs (table): One row records one execution of a named pipeline, including its status, timing, and metrics. Error records in ops.pipeline_errors refer to the execution by run ID.
+  run_id uuid: Unique UUID for a single pipeline execution. Error records use it to identify the execution they belong to.
+  pipeline_name text: Name of the pipeline executed in this run. Recorded as required text and may recur across runs of the same pipeline.
+  status text: Recorded state or outcome of the execution. Allowed values are RUNNING (in progress), SUCCEEDED (finished successfully), and FAILED (ended in failure).
+  started_at timestamp with time zone: Recorded instant when the pipeline execution began. Stored as a time zone–aware timestamp and defaults to the current transaction’s start time if omitted.
+  finished_at timestamp with time zone: Recorded instant when the pipeline execution ended. Stored as a time zone–aware timestamp; NULL means no finish time was recorded.
+  metrics jsonb: JSONB payload for measurements associated with the execution. The default is an empty JSON object (`{}`), which supplies no metric values and does not imply zero.
+
+ops.schema_migrations (table): One row records an applied database schema migration, keyed by its migration version. The record also stores the migration checksum and the time of application.
+  version text: Unique version label identifying an applied schema migration. Stored as text.
+  sha256 text: SHA-256 checksum associated with the migration version. Stored as text and represents a 256-bit digest, which can be compared with a checksum computed from the same migration content.
+  applied_at timestamp with time zone: Recorded instant when the schema migration was applied. Stored as a time zone–aware timestamp and defaults to the current transaction’s start time if omitted.
+
+portfolio.latest_series_observations (view): The observation for the most recent observation date available for each provider and series. The view takes one row per provider and series from series_observations by observation date, not by release or revision date.
+  provider text: The data provider under which the observation is recorded. Together with the series ID, it identifies the series whose latest observation is shown.
+  series_id text: The identifier of the series the observation belongs to. Use it with the provider to identify the series in the catalog.
+  observation_date date: The date that labels the measured period, not the date the value was released. This is the greatest observation date available for the provider and series.
+  observation_value numeric: The numeric measurement for the latest observation date. Interpret the number in the series-specific units and scale recorded in the catalog.
+  observation_value_text text: The text representation of the observation for the same date, stored separately from its numeric value.
+  realtime_start date: The start date of the selected value’s real-time validity period. It describes the version of the value, not the period being measured.
+  realtime_end date: The end date of the selected value’s real-time validity period. It describes the version of the value, not the end of the period being measured.
+
+portfolio.series_catalog (table): The reference catalog for data series, with one row per provider and series ID. It describes what each series measures, its coverage and reporting conventions, and provides context for observations and their archived vintages.
+  series_id text: The identifier for a data series within its provider. Together with provider, it is the catalog key used to identify the series in observations and vintages.
+  provider text: The data provider under which a series is cataloged. It qualifies the series ID and is distinct from the separately recorded source name.
+  source_name text: The name of the source credited for the series, recorded separately from the catalog provider.
+  dataset text: The name or code of the data collection to which the series belongs.
+  family text: The grouping label that classifies the series with related series in the catalog.
+  title text: The human-readable name of the series, used to recognize it without relying on its identifier.
+  units text: The measurement unit and reported scale used to interpret the series’ numeric observations. Apply this label to levels and absolute revisions for that series.
+  frequency text: The reporting interval of the series’ observations. It describes the periods the data represent, not how often the feed is refreshed.
+  seasonal_adjustment text: The classification of the series by how its published values treat recurring seasonal effects.
+  observation_start date: The earliest observation date in the series’ cataloged coverage. It marks the start of the measured history, not the first release date.
+  observation_end date: The latest observation date in the series’ cataloged coverage. It marks the end of the measured history, not the date the series was last updated.
+  last_updated timestamp with time zone: The recorded timestamp of the series’ latest update. It is separate from the latest date covered by the observations and from the catalog row’s modification timestamp.
+  refresh_cadence text: The planned frequency for refreshing the series data. It describes the refresh schedule, not the interval represented by each observation.
+  endpoint_url text: The URL of the data access endpoint associated with the series.
+  tags text[]: A list of text labels for grouping or finding the series.
+  notes text: Free-text context about the series that supplements the structured catalog fields.
+  metadata_json jsonb: Additional structured metadata about the series, stored as JSON. It defaults to an empty object when omitted.
+  date_modified timestamp with time zone: The recorded modification timestamp for the catalog row, not the update timestamp of the series data. On insert, it defaults to the current timestamp when omitted.
+
+portfolio.series_first_release (view): The earliest archived vintage for each provider, series and observation date, compared with the current observation for that same date when available. The view takes the first vintage from series_vintages and looks up the current value in series_observations. The earliest archived vintage is not necessarily the original release.
+  provider text: The data provider under which the vintage is recorded. It qualifies the series ID when matching to the current observation.
+  series_id text: The identifier of the series the archived value belongs to. Use it with provider to identify the series and with observation date to match its current value.
+  observation_date date: The date that labels the measured period. Both the first archived value and the current value refer to this same date.
+  first_released date: The earliest real-time start date recorded in the archive for this observation. If it equals the start of the series archive, the actual first release may have been earlier.
+  first_value numeric: The numeric value in the earliest archived vintage for this observation date, in the series’ reported units and scale. It is the value from that vintage even if the numeric field is missing.
+  latest_value numeric: The numeric value in the current observation record for the same observation date, in the series’ reported units and scale. It is null if there is no matching record or that record has no numeric value.
+  total_revision numeric: The current value minus the earliest archived value, in the same units and scale as the observations, not a relative percent change. Positive means the value rose, negative means it fell, and zero means no net change; null means at least one numeric value is missing.
+  may_predate_archive boolean: Whether the observation’s earliest archived vintage starts on the first real-time start date recorded for the series. True flags a possible earlier release; false means the vintage starts after that archive boundary.
+
+portfolio.series_observations (table): The latest stored observation for each provider, series, and observation date. Series metadata is in portfolio.series_catalog; archived versions are in portfolio.series_vintages.
+  provider text: Text identifier for the data provider that supplies the observation. Pair it with the series ID to identify the series in portfolio.series_catalog.
+  series_id text: Text identifier for the time series the observation belongs to. It identifies the series within a provider, not an individual observation.
+  observation_date date: Calendar date assigned to the period the value measures, not the date the value was released or the row was updated. Stored as a date without a time of day.
+  observation_value numeric: Latest stored numeric value for the series and observation date. Interpret it in the series units listed in portfolio.series_catalog; the column does not enforce a fixed decimal scale. NULL means no numeric value is stored, not zero.
+  observation_value_text text: Text representation of the latest stored observation value, alongside the numeric field. NULL means no text representation is stored.
+  realtime_start date: Start date of the real-time window associated with the stored value, distinct from the date the value measures. NULL means no start date is stored.
+  realtime_end date: End date of the real-time window associated with the stored value, distinct from the last observation date of the series. NULL means no end date is stored.
+  date_modified timestamp with time zone: Modification timestamp for the stored observation row, not the provider's release date. Stored as a timestamp with time zone; inserts that omit it default to the current timestamp.
+
+portfolio.series_vintages (table): Archived versions of provider series observations, one row per provider, series, observation date, and vintage start date. Each version has a date window for as-of analysis; portfolio.series_observations holds the latest stored values and portfolio.series_catalog describes the series.
+  provider text: Text identifier for the data provider that supplies the archived observation. Pair it with the series ID to identify the series in portfolio.series_catalog.
+  series_id text: Text identifier for the time series the archived observation belongs to. It identifies the series within a provider and stays the same across versions of an observation.
+  observation_date date: Calendar date assigned to the period the archived value measures, not the date that version became available. Stored as a date without a time of day.
+  realtime_start date: Calendar date marking the start of the archived version's real-time window. It distinguishes versions of the same observation and must be on or before the window end date.
+  realtime_end date: Calendar date marking the end of the archived version's real-time window. It must be on or after the version's start date; the database permits equal start and end dates.
+  observation_value numeric: Numeric value of the observation for this archived version. Interpret it in the series units listed in portfolio.series_catalog; the column does not enforce a fixed decimal scale. NULL means no numeric value is stored for this version, not zero.
+  observation_value_text text: Text representation of the observation value for this archived version, alongside the numeric field. NULL means no text representation is stored for the version.
+  date_modified timestamp with time zone: Modification timestamp for the stored version row, not the date the version became available. Stored as a timestamp with time zone; inserts that omit it default to the current timestamp.
+
+sec.cik (table): SEC filer directory with one row per Central Index Key (CIK), containing the filer’s identity, classification, and contact details. Company-fact concepts identify their reporting entity by CIK.
+  cik10 text: Ten-digit text representation of the filer’s SEC Central Index Key, with leading zeros added as needed. It represents the same identifier as cik.
+  cik text: SEC-assigned Central Index Key identifying the filer. It is the directory’s primary key and is stored as text, not as a quantity.
+  entitytype text: SEC filer profile classification describing what kind of entity the CIK identifies. This classification is separate from industry and filing category.
+  sic text: Standard Industrial Classification (SIC) code assigned to the filer’s industry. SIC codes conventionally use four digits and are identifiers, not quantities; sicdescription gives the industry name.
+  sicdescription text: Industry name or description corresponding to the filer’s SIC code.
+  name text: Name under which the filer is listed in the SEC profile identified by cik.
+  ein text: U.S. Employer Identification Number listed for the filer. An EIN contains nine digits by standard and is stored here as text, not as a quantity.
+  description text: Free-text description of the filer in its SEC profile, separate from its industry description.
+  website text: Web address for the filer’s general website, separate from its investor-relations website.
+  investorwebsite text: Web address for the filer’s investor-relations website or page.
+  category text: SEC filing-status category or combination of classifications recorded for the filer. It describes filing status rather than industry or entity type.
+  fiscalyearend text: Month and day on which the filer’s fiscal year ends, not a date for a particular reporting year. The SEC profile convention is MMDD, with no year.
+  stateofincorporation text: SEC jurisdiction code for the state or country where the filer is incorporated. Use stateofincorporationdescription for the readable jurisdiction name; this is not the contact address jurisdiction.
+  stateofincorporationdescription text: Readable name of the state or country where the filer is incorporated, corresponding to stateofincorporation.
+  phone text: Contact telephone number listed for the filer, stored as text rather than a number to calculate with.
+  insidertransactionforownerexists boolean: Whether the SEC profile indicates that insider-transaction filings exist for this CIK in the role of reporting owner. True means the profile indicates filings exist, false means it indicates none, and null means no flag is recorded.
+  insidertransactionforissuerexists boolean: Whether the SEC profile indicates that insider-transaction filings exist for this CIK in the role of issuer. True means the profile indicates filings exist, false means it indicates none, and null means no flag is recorded.
+  flags text: Source-supplied indicator field carried with the SEC filer profile.
+  street1 text: First street-address line of the address recorded for the filer, such as the primary delivery line.
+  street2 text: Second line of the filer’s recorded street address, used for additional delivery details such as a suite or floor. It can be omitted.
+  city text: City or locality in the address recorded for the filer.
+  stateorcountry text: SEC code for the state or country in the filer’s recorded address. Use stateorcountrydescription for the readable name; the code does not indicate where the filer is incorporated.
+  zipcode text: Postal code in the address recorded for the filer. It is stored as text so leading zeros, letters, or separators can be preserved where applicable.
+  stateorcountrydescription text: Readable name of the state or country in the filer’s recorded address, corresponding to stateorcountry.
+  date_modified timestamp with time zone: Database timestamp associated with maintaining the filer profile row, not a filing or fiscal date. It is stored as a timestamp with time zone and defaults to the current transaction timestamp on insert when no value is supplied.
+
+sec.companyfactconcepts (table): Catalog of XBRL concepts in SEC company facts, with one row per reporting entity (CIK), taxonomy and concept tag. It stores concept names and descriptions rather than individual reported values; it uses the same identifying fields as sec.companyfactvalues but is not a complete lookup for that table.
+  cik text: SEC Central Index Key of the entity whose company facts include the concept, stored as text. It matches the filer identifier in sec.cik and forms part of the concept key with taxonomy and concept.
+  entityname text: Reporting entity name supplied with the SEC company-facts record for the CIK. Use the CIK, not the name, to identify the entity.
+  taxonomy text: XBRL taxonomy identifier that scopes the concept tag. Use it with concept to identify what is reported, and add cik to identify this catalog row.
+  concept text: Machine-readable XBRL element tag identifying what the entity reports, interpreted within its taxonomy. Use label for a readable title and description for the concept definition.
+  label text: Human-readable title of the XBRL concept, for display rather than identification. Use taxonomy and concept for the tag and description for its longer definition.
+  description text: Human-readable definition of what the XBRL concept represents. It describes the concept, not the value an entity reported for a period.
+  date_modified timestamp with time zone: Database timestamp associated with maintaining the concept catalog row, not a filing date or reporting-period date. It is stored as a timestamp with time zone and defaults to the current transaction timestamp on insert when no value is supplied.
+
+sec.companyfactvalues (table): One row is one SEC Company Facts observation of an XBRL concept for a registrant, in a specific unit and reporting context. Unlike the concept catalog in sec.companyfactconcepts, this table stores individual values, with filing and period details when supplied.
+  fact_id text: Unique identifier of a single company fact observation. Treat it as an opaque text key.
+  cik text: SEC Central Index Key of the registrant whose fact is reported. Store it as digit text, not as a measure.
+  entityname text: Registrant name supplied with the company facts for this CIK.
+  taxonomy text: XBRL taxonomy namespace that gives the concept tag its meaning, such as `us-gaap` in SEC Company Facts. Read it together with `concept`.
+  concept text: XBRL element tag for the item measured, interpreted within `taxonomy`. It is the machine-readable tag, not the display label.
+  unit text: Reported measurement unit of the fact value. SEC Company Facts uses unit codes such as `USD`, `shares`, `pure` for unitless values, and compound units such as `USD-per-shares`.
+  accessionnumber text: SEC accession number of the filing that supplied the observation. The standard SEC display format is `##########-##-######`, where `#` is a digit.
+  form text: SEC form code of the source filing, such as `10-K` for an annual report or `10-Q` for a quarterly report. An `/A` suffix denotes an amendment.
+  filed date: Calendar date on which the source filing was filed with the SEC. It is not the date the fact measures.
+  fiscal_year integer: Fiscal year associated with the source filing that reported the fact. It is a year number, not necessarily the year of `end_date` if the filing reports comparative periods.
+  fiscal_period text: Fiscal period code of the source filing, such as `FY` for a full year or `Q1` for the first quarter. It need not match the period measured by the fact.
+  frame text: SEC calendar-aligned frame code assigned to the observation, when available. Standard patterns include `CY2024` for a year, `CY2024Q1` for a quarter, and `CY2024Q1I` for an instant.
+  start_date date: Start date of the period covered by a duration fact. An instant fact does not need a start date.
+  end_date date: End date of the period measured by a duration fact, or the as-of date of an instant fact. This is distinct from the source filing date.
+  fact_value_text text: Text representation of the reported fact value, when populated. This field is unpopulated in the profiled data.
+  fact_value_numeric numeric: Numeric value of the reported XBRL fact, interpreted in the row’s `unit`. Its meaning and sign depend on the `concept`; it is not uniformly a currency amount or a percentage.
+  fact_json jsonb: Structured JSON payload for this individual company fact observation. It accompanies the extracted value, period and filing fields.
+  date_modified timestamp with time zone: Timestamp for the stored fact record’s modification, initialized to the current transaction timestamp by default. It is a time-zone-aware database timestamp, not a filing or observation date.
+
+sec.dcfinputs (view): Discounted cash flow and valuation inputs for SEC registrants whose latest financial filing uses the nonfinancial template and reports in USD. Each row combines that filing’s metrics with the SEC company directory name, separately selected annual revenue growth, and market capitalization from a primary listing when available.
+  cik text: SEC Central Index Key of the registrant being valued. This digit-text key links the filing, company directory and primary listing data.
+  company_name text: Registrant name from the SEC company directory for the row’s CIK. It is the directory name, not a name taken from the selected filing or market listing.
+  accessionnumber text: SEC accession number of the selected filing that anchors the financial inputs. The standard SEC display format is `##########-##-######`, where `#` is a digit.
+  form text: SEC form code of the selected financial filing, such as `10-K` for an annual report or `10-Q` for a quarterly report. An `/A` suffix denotes an amendment.
+  period_end date: Reporting period end of the selected financial filing and the end date for its trailing financial metrics. It is not the filing date or a market quote date.
+  ttm_basis text: Method used to form the trailing twelve months (TTM): `fiscal_year` uses a full fiscal year, and `fiscal_year_plus_ytd` adds current year-to-date results to the prior fiscal year and subtracts comparable prior year-to-date results. Null means neither basis was established.
+  revenue numeric: Revenue for the trailing twelve months ending at `period_end`, in USD. The assembly method is given by `ttm_basis`.
+  revenue_growth_annual numeric: Year-over-year revenue growth from the latest four-quarter statement with positive prior revenue, calculated as current revenue divided by prior revenue minus one. It is a decimal fraction (`0.10` means 10% growth) and can come from a different filing than `accessionnumber`.
+  operating_margin numeric: Trailing twelve months operating income divided by trailing twelve months revenue, calculated only when revenue is positive. It is a decimal fraction (`0.15` means 15%).
+  free_cash_flow numeric: Trailing twelve months cash generated by operations after capital expenditures, in USD. It is operating cash flow minus capital expenditures; a negative result means capital expenditures exceeded operating cash flow.
+  owner_cash numeric: Trailing twelve months free cash flow after deducting stock-based compensation, in USD. This is the view’s cash flow proxy for owners, not cash actually distributed to them.
+  owner_cash_margin numeric: Trailing twelve months owner cash divided by trailing twelve months revenue, calculated only when revenue is positive. It is a decimal fraction (`0.10` means 10%).
+  net_debt numeric: Total debt less cash at the selected filing’s period end, in USD. A negative amount means cash exceeded total debt.
+  diluted_shares numeric: Diluted share count from the selected filing’s financial statement, in shares. The view uses the filing’s count directly rather than reconstructing a trailing twelve months count.
+  market_cap numeric: Market value of the company’s equity from the listing marked primary, used as a USD amount in the valuation. A zero source value is treated as missing, and the lookup is not tied to the filing period end.
+  enterprise_value numeric: Estimated value of the business in USD, calculated as primary-listing market capitalization plus net debt from the selected filing. It is null if either input is missing.
+  fcf_yield numeric: Trailing twelve months free cash flow divided by primary-listing market capitalization, calculated only when market capitalization is positive. It is a decimal fraction (`0.05` means 5%).
+  owner_cash_yield numeric: Trailing twelve months owner cash divided by primary-listing market capitalization, calculated only when market capitalization is positive. It is a decimal fraction (`0.05` means 5%).
+  ev_to_revenue numeric: Enterprise value divided by trailing twelve months revenue, calculated only when revenue is positive. It is a multiple (`2.5` means 2.5 times revenue), not a percentage.
+
+sec.exchanges (table): Exchange associations for SEC filers, with one row per Central Index Key (CIK) and exchange. A filer can be associated with more than one exchange.
+  cik text: SEC Central Index Key of the filer associated with the exchange. It is a digit identifier stored as text, not a number to aggregate.
+  exchange text: Name or code of the exchange associated with the filer. Together with the CIK, it identifies the association.
+  date_modified timestamp with time zone: Recorded modification time of the filer–exchange association. Stored as a time-zone-aware timestamp and defaults to the current timestamp when omitted on insert.
+
+sec.filingcontent (table): Text and search data for SEC filings, with one row per accession number. It stores filing-level content separately from the individual documents in sec.filingdocuments and supplies the filing text used by the section coverage view.
+  cik text: SEC Central Index Key of the filer associated with this filing content. It is stored as text so it is handled as an identifier rather than a quantity.
+  accessionnumber text: SEC EDGAR submission identifier for the filing whose content is stored. It is a text key that matches sec.filings.accessionnumber; the standard EDGAR display format is 10 digits, 2 digits, and 6 digits separated by hyphens.
+  content text: Filing text used for analysis, separate from the raw source content. The section coverage view counts characters in this field as its document length.
+  raw_content text: Source representation of the filing body stored as text, distinct from the analysis text in content.
+  content_type text: Format label for the filing content, distinct from the SEC form code.
+  content_tsv tsvector: PostgreSQL full-text search vector for the filing text. It stores searchable lexemes rather than the original text.
+  approximate_token_count integer: Estimated length of the filing content in tokens, expressed as a whole-number count. It measures tokens rather than words, characters or bytes.
+  date_modified timestamp with time zone: Recorded modification time of the filing content row, not the SEC filing date. Stored as a time-zone-aware timestamp and defaults to the current timestamp when omitted on insert.
+
+sec.filingdocuments (table): Individual documents associated with SEC filings, with one row per accession number and document filename. Each row can hold document metadata, a retrieval URL, and the document body.
+  accessionnumber text: SEC EDGAR submission identifier of the filing containing the document. It matches sec.filings.accessionnumber and combines with the filename to identify the row; the standard EDGAR display format is 10 digits, 2 digits, and 6 digits separated by hyphens.
+  documentname text: Filename identifying the document within its SEC submission. The same name may be used in different filings; use it together with the accession number.
+  cik text: SEC Central Index Key of the filer associated with the document's submission. It is stored as text and is not a quantity or a document identifier.
+  sequence integer: Ordinal position of the document in the submission's document listing, recorded as a whole number. Use it for ordering within a submission, not as a document identifier.
+  documenttype text: SEC document classification code for the individual document, such as an exhibit designation. It describes the document's role in the submission rather than its file format.
+  description text: Human-readable label or description of the document in the filing. It is free text and may repeat across documents.
+  url text: URL used to locate the filing document, stored as text. It specifies the document location rather than just the filename.
+  sizebytes bigint: Reported size of the individual filing document, in whole bytes. This is a file-size measure, not the number of characters in the extracted text.
+  content text: Text of the individual filing document prepared for use separately from its raw source representation. It describes this document, not the entire submission.
+  raw_content text: Source representation of the individual document body stored as text, distinct from the prepared text in content.
+  content_type text: Format label for the document content, distinct from the SEC document classification in documenttype.
+  date_modified timestamp with time zone: Recorded modification time of the document row, not the filing date or the document's original publication time. Stored as a time-zone-aware timestamp and defaults to the current timestamp when omitted on insert.
+
+sec.filingexhibitchecks (table): Recorded checks for exhibit documents in SEC filings, with one row per checked accession number. Each row records when the check took place and how many documents it found.
+  accessionnumber text: SEC EDGAR submission identifier of the filing checked for exhibits. It matches sec.filings.accessionnumber; the standard EDGAR display format is 10 digits, 2 digits, and 6 digits separated by hyphens.
+  checked_at timestamp with time zone: Recorded time of the filing's exhibit check, not the filing submission time. Stored as a time-zone-aware timestamp and defaults to the current timestamp when omitted on insert.
+  documents_found integer: Number of documents found by the filing's exhibit check, expressed as a whole-document count. A value of zero means the check found no documents.
+
+sec.filingitemsectioncoverage (view): Item-section parsing coverage for each SEC filing with a matching row in sec.filingcontent. The view joins filings and content by accession number and summarizes sec.filingitemsections, retaining filings with stored content rows even when no sections were parsed.
+  cik text: SEC Central Index Key of the filer, taken from sec.filings.cik. It is a text identifier, not a quantity or a section key.
+  accessionnumber text: SEC EDGAR submission identifier used to group the coverage metrics and match the filing to its content and item sections. The standard EDGAR display format is 10 digits, 2 digits, and 6 digits separated by hyphens.
+  form text: SEC form designation of the filing, taken from sec.filings.form. It classifies the submission rather than an individual document or parsed item.
+  parsed_section_count bigint: Number of parsed item sections recorded for the filing, counted by non-null item codes. Zero means there are no matching parsed section rows.
+  min_confidence numeric: Lowest recorded parser confidence score among the filing's parsed item sections, on the source score scale. Null means no section has a recorded confidence score.
+  avg_confidence numeric: Arithmetic mean of the recorded parser confidence scores for the filing's parsed item sections, on the source score scale. Each scored section has equal weight; null means no section has a recorded score.
+  parsed_char_count bigint: Total characters reported across the filing's parsed item sections, summed from their stored character counts. The total is zero when there are no matching sections and does not deduplicate overlapping text.
+  document_char_count integer: Length of the filing text in sec.filingcontent.content, measured in characters rather than bytes. Both null and empty content yield zero.
+  parsed_char_ratio numeric: Total parsed section characters divided by the filing text's character count, expressed as a ratio rather than a percentage (0.5 means half as many characters). It is null when the filing text length is zero and can exceed 1 if the summed section lengths exceed the filing text length.
+
+sec.filingitemsections (table): One row per item extracted by the parser from an SEC filing, identified by accession number and item code. Each row records the section text or its location in the parsed text, along with extraction diagnostics; the accession number links it to sec.filings.
+  cik text: SEC Central Index Key for the entity associated with the filing from which the section was extracted. It is a digit-based identifier stored as text, not a quantity.
+  accessionnumber text: SEC accession number for the submission containing this item. It links to sec.filings and, with the item code, identifies the extracted section.
+  form text: SEC form type of the filing from which the section was extracted. Use it as a form code, not as the item code or document title.
+  itemcode text: Code identifying an item in the filing form’s section structure. Treat it as a text identifier; with the accession number it identifies one extracted section.
+  itemtitle text: Title of the filing item identified by the item code. It names the item, while heading text records the heading found in the filing.
+  headingtext text: Heading text found for the item in the filing. It records the heading associated with the extraction rather than the item code or the section body.
+  startoffset integer: Position in the parser’s input text where the extracted section begins. Read it with the end offset to locate the section.
+  endoffset integer: Position in the parser’s input text that marks the end boundary of the extracted section. Read it with the start offset to locate the section.
+  charcount integer: Number of characters attributed to the extracted section. It is a whole-number length in characters, not bytes or search tokens.
+  candidatecount integer: Number of candidate matches the parser considered for this filing item. A larger count means the parser found more possible matches, not that more sections were stored.
+  confidence numeric: Numeric score for the parser’s confidence in the section extraction. Higher scores indicate greater confidence in the match.
+  issues text: Parser diagnostics for this section extraction. The text describes problems or warnings associated with the match, not disclosures made by the filer.
+  parserversion text: Version identifier of the parser that produced this section extraction. Use it to distinguish outputs or diagnostics produced by different parser versions.
+  content text: Text extracted for the filing item. It holds the disclosure itself, as distinct from its heading, parser diagnostics, and full-text search representation.
+  content_tsv tsvector: PostgreSQL full-text search representation of the extracted section. It stores searchable lexemes rather than the original prose; use content for the section text.
+  date_modified timestamp with time zone: Database timestamp for when the section record was recorded or modified, not when the SEC accepted the filing. It stores an instant as a timestamp with time zone and defaults to the current timestamp on insert.
+  sourcedocument text: Reference to the filing document from which this section was extracted. It identifies the document within the submission rather than the extracted text.
+
+sec.filings (table): One row per SEC filing submission, identified by its EDGAR accession number. It records submission metadata, including the associated entity, filing and acceptance dates, form, and primary document; extracted item sections link to it by accession number.
+  cik text: SEC Central Index Key of the entity associated with the submission. It is a digit-based identifier stored as text, not a quantity.
+  accessionnumber text: SEC-assigned EDGAR identifier for this individual submission. It is a text identifier and the key used to link the filing to its documents and extracted item sections.
+  filingdate date: Calendar date the SEC records as the filing date for the submission. It is stored at day granularity, separate from the report date and the acceptance timestamp.
+  reportdate date: Calendar date the filing reports as its reporting-period end or other as-of date. It describes what the filing covers, not when it was filed.
+  acceptancedatetime timestamp with time zone: Instant at which EDGAR accepted the submission. It is stored as a timestamp with time zone, unlike the day-only filing date.
+  act text: SEC code for the securities law under which the submission was filed. It identifies the governing act, not the form used to file.
+  form text: SEC form type of the submission, recorded as a form code. An amendment designator, when present in the code, distinguishes an amended submission from the base form.
+  filenumber text: SEC file number for the regulatory file associated with the submission. Multiple submissions can share it; use the accession number to identify an individual submission.
+  filmnumber text: SEC film number assigned to the filing for SEC recordkeeping. It is stored as a text identifier, separate from the regulatory file number and EDGAR accession number.
+  items text: Item codes listed in the SEC submission metadata for this filing, where applicable. This field lists reported items; it does not contain the extracted sections.
+  size bigint: Size reported for the filing submission, in bytes. This is a whole-number measure for the submission, not a character count or the size of an individual document.
+  isxbrl boolean: Whether the SEC filing metadata flags the submission as XBRL. True means flagged, false means not flagged, and null means no flag is stored; see isinlinexbrl for the inline format flag.
+  isinlinexbrl boolean: Whether the SEC filing metadata flags the submission as Inline XBRL, where tags are embedded in the presentation document. True means flagged, false means not flagged, and null means no flag is stored.
+  primarydocument text: Filename or document name designated as the main document in the SEC submission. Interpret it in the context of the accession number, not as a submission identifier or description.
+  primarydocdescription text: Human-readable description of the submission’s designated primary document. It labels the document rather than locating it or holding its contents.
+  url text: Web address for accessing the SEC filing. It locates the filing on the web; use the accession number as its identifier.
+  date_modified timestamp with time zone: Database timestamp for when the filing record was recorded or modified, not an official SEC filing or acceptance date. It stores an instant as a timestamp with time zone and defaults to the current timestamp on insert.
+
+sec.filingsectionfailures (table): Records filing section parsing failures, one row per SEC filing and parser version. The row tracks the attempt count and most recent error for that pair.
+  accessionnumber text: SEC EDGAR accession number of the filing whose sections could not be parsed. Together with the parser version it identifies the failure record.
+  parserversion text: Version identifier of the section parser associated with the failure. Different versions can have separate failure records for the same filing.
+  attempts integer: Number of section-parsing attempts recorded for this filing and parser version. It is a positive whole-number count that defaults to 1.
+  last_error text: Diagnostic text recorded for the most recent section-parsing failure for this filing and parser version.
+  date_modified timestamp with time zone: Timestamp recorded for the last change to the failure record. It is stored as a time-zone-aware timestamp and defaults to the database current timestamp.
+
+sec.filingsectionparses (table): Summarizes section parsing for SEC filings, one row per filing in `sec.filings`. Each row records the parser version and the number of sections parsed, not the section text.
+  accessionnumber text: SEC EDGAR accession number of the filing summarized by this parse record. It identifies the filing in `sec.filings` and is unique in this table.
+  parserversion text: Version identifier of the section parser that produced the recorded section count.
+  parsedsectioncount integer: Number of sections the recorded parser parsed from the filing. It is a whole-number count in sections.
+  date_modified timestamp with time zone: Timestamp recorded for the last change to the parse summary. It is stored as a time-zone-aware timestamp, defaults to the database current timestamp, and may be unset.
+
+sec.financialdatasets (table): Records the loads of SEC financial datasets, one row per dataset identifier. It tracks the remote source, load settings, filer scope and record counts; filings in `sec.financialfilings` carry the dataset identifier.
+  dataset text: Identifier of the SEC financial dataset represented by the load record. It is unique here and identifies the source dataset on financial filing records.
+  url text: Web address of the remote source from which the financial dataset is retrieved.
+  remote_size bigint: Size recorded for the remote dataset file, stored as a whole number. A missing value means no size was recorded.
+  remote_last_modified text: Last-modified date and time recorded for the remote dataset file. It is stored as text rather than a database timestamp and may be unset.
+  settings_hash text: Hash of the settings used to load the dataset, stored as text. It identifies the configuration without storing the settings themselves in this field.
+  ciks text[]: SEC Central Index Keys (CIKs) that identify filers in scope for the dataset load. The identifiers are stored as a text array.
+  submissions integer: Number of SEC filing submissions recorded for the dataset load. It is a whole-number count in submissions.
+  facts integer: Number of financial facts recorded for the dataset load. It is a whole-number count in facts.
+  loaded_at timestamp with time zone: Timestamp recorded for the dataset load. It is stored as a time-zone-aware timestamp and defaults to the database current timestamp.
+
+sec.financialfacts (table): Stores one standardized financial fact per SEC filing and metric. Each row holds the filing-period value, any prior-year comparison, and notes on how and from what source the value was obtained. Filing context is in `sec.financialfilings`, and metric definitions are in `sec.financialmetrics`.
+  accessionnumber text: SEC EDGAR accession number of the filing to which the financial fact belongs. Together with the metric it identifies one fact and links it to the period and currency context in `sec.financialfilings`.
+  metric text: Code for the standardized financial measure represented by the fact. The code corresponds to a metric in `sec.financialmetrics`, which defines its unit and period type.
+  value numeric: Numeric amount for the metric in the filing's reporting period or at its period end, depending on the metric. The metric supplies the unit, and `sec.financialfilings` supplies the currency context for monetary amounts. The numeric column does not impose a fixed decimal scale.
+  prior_year_value numeric: Prior-year comparison amount for the same metric, in the same unit as `value`. It has no fixed decimal scale in storage; NULL means no comparison amount is stored, not zero.
+  method text: Label indicating how the financial fact value was obtained. It describes the processing method rather than the underlying source.
+  source text: Provenance text identifying the underlying inputs or origin used for the financial fact. It records where the value came from rather than how it was obtained.
+
+sec.financialfilings (table): One row per SEC filing submission represented in the financial statement data, keyed by accession number. It records the filing’s reporting period, mapping details, and source dataset; associated metric values are stored in sec.financialfacts.
+  accessionnumber text: SEC submission identifier that uniquely identifies this filing and links it to its financial facts. Stored as text.
+  cik text: SEC Central Index Key identifying the registrant associated with the filing. It is a numeric identifier stored as text, not a quantity.
+  form text: SEC form code identifying the type of submission filed, distinct from the fiscal period it covers.
+  filed date: Calendar date on which the submission was filed with the SEC, which can differ from the end of the reporting period. A null means no filing date is recorded.
+  fiscal_year integer: Integer year label for the registrant’s fiscal year associated with the filing. It describes the reporting period, not the year the filing was submitted; null means no fiscal year is recorded.
+  fiscal_period text: Code identifying the reporting period within the registrant’s fiscal year. A null means no fiscal period code is recorded.
+  period_end date: Calendar date on which the fiscal reporting period covered by the filing ends. It is not the date the submission was filed.
+  quarters integer: Number of fiscal quarters covered by the reporting period represented by the filing. The count is an integer from 1 through 4, not the quarter’s position in the fiscal year.
+  template text: Financial statement template assigned to the filing for mapping its reported data into standardized metrics.
+  currency text: Currency associated with the filing’s monetary financial values. The code identifies the currency, not the scale of the amounts.
+  checks jsonb: Structured details of checks associated with the filing’s financial data. The default is an empty JSON object, which does not by itself indicate a pass.
+  flags text[]: Labels marking conditions associated with the filing’s financial data. Stored as a text array; the default empty array contains no flag labels.
+  mapper_version text: Version identifier for the financial data mapper used for the filing. Stored as a text label.
+  dataset text: Identifier of the source financial dataset from which the filing was loaded. It matches the dataset key in sec.financialdatasets.
+  date_modified timestamp with time zone: Recorded modification timestamp for the database record, not the SEC filing date. It is stored as a timestamp with time zone and defaults to the current timestamp on insert.
+
+sec.financialmetrics (table): One row per standardized financial metric defined for the financial data mapper. The catalog describes each metric’s statement, period, unit and source concepts; sec.financialfacts stores its reported values by filing.
+  metric text: Unique text code identifying a standardized financial measure. Financial fact rows use this code to identify what their numeric values measure.
+  statement text: Identifies the type of financial statement to which the metric is assigned. Stored as a text label.
+  period_type text: Indicates whether the metric measures a value at a point in time or over a span of time. Stored as a text label, not a date or a quarter count.
+  unit text: Unit of measure assigned to the metric’s numeric values. It identifies what the numbers measure, rather than recording a value or a numeric scale factor.
+  balance text: Normal accounting balance side for the metric: debit or credit. A null means no balance side is specified; the side does not by itself determine the sign of a stored fact value.
+  concepts text[]: XBRL concepts associated with the standardized metric as possible sources for its values. Stored as an array of text identifiers.
+  description text: Human-readable explanation of what the standardized financial metric measures. It provides context for interpreting fact values under the metric’s code.
+  mapper_version text: Version identifier for the financial data mapper associated with this metric definition. Stored as a text label.
+  date_modified timestamp with time zone: Recorded modification timestamp for the metric definition, not the reporting date of any associated fact. It is stored as a timestamp with time zone and defaults to the current timestamp on insert.
+
+sec.financialstatements (materialized view): Standardized financial statement measures for one SEC filing per accession number, corresponding to a filing in sec.financialfilings. The view presents filing details alongside current and prior-year comparison measures; a missing measure is not a reported zero.
+  accessionnumber text: SEC accession identifier for the filing represented by this row. It is stored as text and matches the filing key in sec.financialfilings.
+  cik text: SEC Central Index Key identifying the reporting entity. It is stored as text and matches sec.cik.cik.
+  form text: SEC form designation identifying the type of filing submitted. The view contains four distinct form designations.
+  filed date: Calendar date on which the filing was filed with the SEC, distinct from the reporting period end. Stored as a date without a time of day.
+  fiscal_year integer: Registrant's fiscal year designation for the reporting period, stored as a whole-number year. It is not the calendar year in which the filing was necessarily submitted.
+  fiscal_period text: Fiscal reporting period designation within the registrant's fiscal year. The view contains four distinct non-null designations.
+  period_end date: Calendar date marking the end of the financial reporting period. It is the reference date for current balances, not the SEC filing date.
+  quarters integer: Length of the filing's reporting period in whole fiscal quarters, from 1 through 4. This is a duration, not the quarter's position in the fiscal year.
+  template text: Financial statement template classification used to organize the filing's measures. The view contains seven distinct template labels.
+  currency text: Reporting currency associated with the filing's monetary measures, excluding share counts. The view contains five distinct currency designations.
+  revenue numeric: Revenue recognized from the registrant's business activities for the reporting period, before deducting costs and expenses. It is a monetary amount in the row's reporting currency.
+  cost_of_revenue numeric: Direct costs associated with goods sold or services delivered that generated revenue for the reporting period. It is a monetary amount in the row's reporting currency.
+  gross_profit numeric: Profit or loss on sales after cost of revenue and before other operating expenses for the reporting period. It is a monetary amount in the row's reporting currency.
+  research_and_development numeric: Expense recognized for research and development activities during the reporting period. It is a monetary amount in the row's reporting currency.
+  selling_general_administrative numeric: Operating expenses for selling activities, general overhead and administration during the reporting period. It is a monetary amount in the row's reporting currency.
+  operating_income numeric: Profit or loss from operations for the reporting period, after operating costs and expenses. It is a monetary amount in the row's reporting currency.
+  interest_expense numeric: Interest cost recognized as an expense during the reporting period, rather than interest paid in cash. It is a monetary amount in the row's reporting currency.
+  net_interest numeric: Net result of interest income and interest expense for the reporting period. It is a monetary amount in the row's reporting currency.
+  pretax_income numeric: Profit or loss for the reporting period before income tax expense or benefit. It is a monetary amount in the row's reporting currency.
+  income_tax numeric: Income tax expense or benefit recognized in earnings for the reporting period, rather than taxes paid in cash. It is a monetary amount in the row's reporting currency.
+  net_income numeric: Bottom-line profit or loss for the reporting period after expenses and income taxes. It is a monetary amount in the row's reporting currency.
+  diluted_shares numeric: Weighted-average shares used to calculate diluted earnings per share for the reporting period, reflecting the effect of dilutive potential shares. It is a share count, not a monetary amount.
+  cash numeric: Cash and cash equivalents held at the reporting period end. It is a monetary balance in the row's reporting currency.
+  current_assets numeric: Assets classified as current at the reporting period end, generally expected to be realized, sold or consumed within a year or the normal operating cycle. It is a monetary balance in the row's reporting currency.
+  total_assets numeric: Total carrying amount of the registrant's assets at the reporting period end. It is a monetary balance in the row's reporting currency.
+  current_liabilities numeric: Obligations classified as current at the reporting period end, generally due within a year or the normal operating cycle. It is a monetary balance in the row's reporting currency.
+  total_liabilities numeric: Total carrying amount of the registrant's obligations at the reporting period end, including both current and noncurrent liabilities. It is a monetary balance in the row's reporting currency.
+  total_equity numeric: Equity reported at the reporting period end, representing the residual interest in assets after liabilities. It is a monetary balance in the row's reporting currency.
+  retained_earnings numeric: Accumulated earnings retained in the business after distributions, or the accumulated deficit, at the reporting period end. It is a monetary balance in the row's reporting currency.
+  total_debt numeric: Borrowings outstanding at the reporting period end, covering short- and long-term debt rather than all liabilities. It is a monetary balance in the row's reporting currency.
+  operating_cash_flow numeric: Net cash provided by or used in operating activities during the reporting period. It is a monetary amount in the row's reporting currency.
+  investing_cash_flow numeric: Net cash provided by or used in investing activities, such as acquisitions and disposals of long-term assets or investments, during the reporting period. It is a monetary amount in the row's reporting currency.
+  financing_cash_flow numeric: Net cash provided by or used in financing activities, such as borrowing, debt repayment and equity transactions, during the reporting period. It is a monetary amount in the row's reporting currency.
+  capital_expenditures numeric: Cash spent to acquire or improve long-lived operating assets during the reporting period. It is a monetary amount in the row's reporting currency.
+  stock_compensation numeric: Compensation recognized for share-based awards during the reporting period. It is a monetary amount in the row's reporting currency, not a count of awards or shares.
+  depreciation_amortization numeric: Depreciation and amortization recognized during the reporting period, reflecting the allocation of asset costs over time rather than cash spending. It is a monetary amount in the row's reporting currency.
+  dividends_paid numeric: Cash distributed to shareholders as dividends during the reporting period, rather than dividends merely declared. It is a monetary amount in the row's reporting currency.
+  share_repurchases numeric: Cash spent to buy back the registrant's own shares during the reporting period. It is a monetary amount in the row's reporting currency, not a count of shares bought back.
+  noninterest_income numeric: Income from sources other than interest, such as fees and service charges, for the reporting period. It is a monetary amount in the row's reporting currency.
+  provision_for_credit_losses numeric: Charge or benefit recognized in earnings for credit losses during the reporting period, distinct from the closing allowance balance. It is a monetary amount in the row's reporting currency.
+  loans numeric: Outstanding loan receivables at the reporting period end. It is a monetary balance in the row's reporting currency.
+  deposits numeric: Deposit liabilities owed to depositors at the reporting period end. It is a monetary balance in the row's reporting currency.
+  premiums_earned numeric: Insurance premium revenue recognized for coverage provided during the reporting period, rather than premiums merely written or collected. It is a monetary amount in the row's reporting currency.
+  prior_revenue numeric: Revenue recognized from business activities in the prior-year comparison period, before deducting costs and expenses. It is the monetary counterpart to revenue in the row's reporting currency.
+  prior_cost_of_revenue numeric: Direct costs of goods sold or services delivered in the prior-year comparison period. It is the monetary counterpart to cost_of_revenue in the row's reporting currency.
+  prior_gross_profit numeric: Profit or loss after cost of revenue and before other operating expenses in the prior-year comparison period. It is the monetary counterpart to gross_profit in the row's reporting currency.
+  prior_research_and_development numeric: Research and development expense recognized in the prior-year comparison period. It is the monetary counterpart to research_and_development in the row's reporting currency.
+  prior_selling_general_administrative numeric: Selling, general overhead and administrative expenses recognized in the prior-year comparison period. It is the monetary counterpart to selling_general_administrative in the row's reporting currency.
+  prior_operating_income numeric: Profit or loss from operations after operating costs and expenses in the prior-year comparison period. It is the monetary counterpart to operating_income in the row's reporting currency.
+  prior_interest_expense numeric: Interest cost recognized as an expense in the prior-year comparison period, rather than interest paid in cash. It is the monetary counterpart to interest_expense in the row's reporting currency.
+  prior_net_interest numeric: Net result of interest income and interest expense in the prior-year comparison period. It is the monetary counterpart to net_interest in the row's reporting currency.
+  prior_pretax_income numeric: Profit or loss before income taxes in the prior-year comparison period. It is the monetary counterpart to pretax_income in the row's reporting currency.
+  prior_income_tax numeric: Income tax expense or benefit recognized in earnings in the prior-year comparison period. It is the monetary counterpart to income_tax in the row's reporting currency.
+  prior_net_income numeric: Bottom-line profit or loss after expenses and income taxes in the prior-year comparison period. It is the monetary counterpart to net_income in the row's reporting currency.
+  prior_diluted_shares numeric: Weighted-average shares used to calculate diluted earnings per share in the prior-year comparison period. It is the counterpart to diluted_shares and is measured in shares, not currency.
+  prior_cash numeric: Cash and cash equivalents held at the prior-year comparison date. It is the monetary counterpart to cash in the row's reporting currency.
+  prior_current_assets numeric: Assets classified as current at the prior-year comparison date. It is the monetary counterpart to current_assets in the row's reporting currency.
+  prior_total_assets numeric: Total carrying amount of the registrant's assets at the prior-year comparison date. It is the monetary counterpart to total_assets in the row's reporting currency.
+  prior_current_liabilities numeric: Obligations classified as current at the prior-year comparison date. It is the monetary counterpart to current_liabilities in the row's reporting currency.
+  prior_total_liabilities numeric: Total current and noncurrent liabilities at the prior-year comparison date. It is the monetary counterpart to total_liabilities in the row's reporting currency.
+  prior_total_equity numeric: Equity at the prior-year comparison date, representing the residual interest in assets after liabilities. It is the monetary counterpart to total_equity in the row's reporting currency.
+  prior_retained_earnings numeric: Accumulated earnings retained after distributions, or the accumulated deficit, at the prior-year comparison date. It is the monetary counterpart to retained_earnings in the row's reporting currency.
+  prior_total_debt numeric: Short- and long-term borrowings outstanding at the prior-year comparison date. It is the monetary counterpart to total_debt in the row's reporting currency.
+  prior_operating_cash_flow numeric: Net cash provided by or used in operating activities in the prior-year comparison period. It is the monetary counterpart to operating_cash_flow in the row's reporting currency.
+  prior_investing_cash_flow numeric: Net cash provided by or used in investing activities in the prior-year comparison period. It is the monetary counterpart to investing_cash_flow in the row's reporting currency.
+  prior_financing_cash_flow numeric: Net cash provided by or used in financing activities in the prior-year comparison period. It is the monetary counterpart to financing_cash_flow in the row's reporting currency.
+  prior_capital_expenditures numeric: Cash spent to acquire or improve long-lived operating assets in the prior-year comparison period. It is the monetary counterpart to capital_expenditures in the row's reporting currency.
+  prior_stock_compensation numeric: Compensation recognized for share-based awards in the prior-year comparison period. It is the monetary counterpart to stock_compensation in the row's reporting currency.
+  prior_depreciation_amortization numeric: Depreciation and amortization recognized in the prior-year comparison period. It is the monetary counterpart to depreciation_amortization in the row's reporting currency.
+  prior_dividends_paid numeric: Cash distributed to shareholders as dividends in the prior-year comparison period. It is the monetary counterpart to dividends_paid in the row's reporting currency.
+  prior_share_repurchases numeric: Cash spent buying back the registrant's own shares in the prior-year comparison period. It is the monetary counterpart to share_repurchases in the row's reporting currency, not a share count.
+  prior_noninterest_income numeric: Income from sources other than interest in the prior-year comparison period. It is the monetary counterpart to noninterest_income in the row's reporting currency.
+  prior_provision_for_credit_losses numeric: Charge or benefit recognized in earnings for credit losses in the prior-year comparison period. It is the monetary counterpart to provision_for_credit_losses in the row's reporting currency, not the allowance balance.
+  prior_loans numeric: Outstanding loan receivables at the prior-year comparison date. It is the monetary counterpart to loans in the row's reporting currency.
+  prior_deposits numeric: Deposit liabilities owed to depositors at the prior-year comparison date. It is the monetary counterpart to deposits in the row's reporting currency.
+  prior_premiums_earned numeric: Insurance premium revenue recognized for coverage provided in the prior-year comparison period. It is the monetary counterpart to premiums_earned in the row's reporting currency.
+
+sec.financialstrength (view): Financial strength indicators for one SEC financial filing per accession number, not just the latest filing for each registrant. The view combines trailing-twelve-month flows and filing-period balances from sec.financialsttm with annual comparisons from sec.financialstatements and check results from sec.financialfilings.
+  accessionnumber text: SEC accession number identifying the source filing. It is a text identifier; the standard SEC form is 10 digits, a hyphen, 2 digits, a hyphen, and 6 digits.
+  cik text: SEC Central Index Key identifying the registrant associated with the filing. It is a digit string, not a number to aggregate; the standard padded form has 10 digits.
+  form text: SEC form code for the source filing, such as 10-K for an annual report or 10-Q for a quarterly report.
+  filed date: Calendar date the source filing was filed with the SEC, rather than the date its reporting period ended. It is a date without a time of day.
+  fiscal_year integer: Fiscal year label assigned to the filing’s financial reporting period, stored as an integer year. It need not match the calendar year in which the filing was filed.
+  fiscal_period text: Fiscal period code attached to the filing, indicating a quarter or full year. Standard SEC labels include Q1, Q2, Q3, and FY.
+  period_end date: Last calendar date of the financial reporting period covered by the filing. This is the date to which filing-period balance-sheet amounts refer, not the filing date.
+  template text: Code for the financial statement template used to group the filing’s financial data, such as nonfinancial.
+  currency text: Reporting currency for the filing’s monetary amounts, expressed as a currency code such as USD. The trailing-twelve-month calculation combines only filings with the same currency.
+  ttm_basis text: Method used to construct trailing-twelve-month flows. `fiscal_year` uses the filing’s full fiscal year; `fiscal_year_plus_ytd` adds current year-to-date results to a prior full fiscal year and subtracts comparable prior year-to-date results. NULL means neither basis was established.
+  revenue numeric: Revenue for the trailing twelve months ending on the filing’s period end, expressed in the filing’s reporting currency. The view uses the full-year or year-to-date roll-forward method identified by ttm_basis.
+  diluted_shares numeric: Filing-period diluted share count used to reflect potential dilution in per-share measures, expressed in shares. The view carries it from the source statement without a trailing-twelve-month roll-forward.
+  gross_margin numeric: Share of trailing-twelve-month revenue remaining as gross profit, calculated as gross profit divided by revenue. It is a decimal fraction (0.25 means 25%); NULL if revenue is not positive or an input is missing.
+  operating_margin numeric: Trailing-twelve-month operating income per unit of revenue, expressed as a decimal fraction (0.10 means 10%). It is NULL if revenue is not positive or an input is missing.
+  net_margin numeric: Trailing-twelve-month net income per unit of revenue, expressed as a decimal fraction (0.10 means 10%). It is NULL if revenue is not positive or an input is missing.
+  ebitda numeric: Trailing-twelve-month EBITDA as defined here: operating income plus depreciation and amortization. It is expressed in the filing’s reporting currency.
+  ebitda_margin numeric: Trailing-twelve-month EBITDA (operating income plus depreciation and amortization) per unit of revenue. It is a decimal fraction (0.10 means 10%), or NULL if revenue is not positive or an input is missing.
+  free_cash_flow numeric: Cash generated after capital expenditures over the trailing twelve months, calculated as operating cash flow minus capital expenditures. It is expressed in the filing’s reporting currency.
+  fcf_margin numeric: Trailing-twelve-month free cash flow per unit of revenue. It is a decimal fraction (0.10 means 10%), or NULL if revenue is not positive or an input is missing.
+  owner_cash numeric: Trailing-twelve-month free cash flow after subtracting stock-based compensation, expressed in the filing’s reporting currency.
+  owner_cash_margin numeric: Trailing-twelve-month free cash flow less stock-based compensation, divided by revenue. It is a decimal fraction (0.10 means 10%), or NULL if revenue is not positive or an input is missing.
+  current_ratio numeric: Short-term liquidity measured as period-end current assets divided by current liabilities, expressed as a multiple (2 means 2×). It is NULL if current liabilities are not positive or an input is missing.
+  debt_to_equity numeric: Financial leverage measured as period-end total debt divided by total equity, expressed as a multiple. It is NULL if equity is not positive or an input is missing.
+  net_debt numeric: Period-end total debt less cash, expressed in the filing’s reporting currency. A negative value means cash exceeds total debt.
+  net_debt_to_ebitda numeric: Period-end net debt divided by trailing-twelve-month EBITDA, expressed as a leverage multiple. It is NULL if EBITDA is not positive or an input is missing; a negative multiple means cash exceeds debt.
+  interest_coverage numeric: Times trailing-twelve-month operating income covers interest expense, calculated as operating income divided by interest expense. It is NULL if interest expense is not positive or an input is missing.
+  return_on_equity numeric: Trailing-twelve-month net income divided by period-end total equity, not average equity. It is a decimal fraction (0.15 means 15%), or NULL if equity is not positive or an input is missing.
+  return_on_assets numeric: Trailing-twelve-month net income divided by period-end total assets, not average assets. It is a decimal fraction (0.05 means 5%), or NULL if assets are not positive or an input is missing.
+  sbc_to_revenue numeric: Trailing-twelve-month stock-based compensation per unit of revenue, expressed as a decimal fraction (0.05 means 5%). It is NULL if revenue is not positive or an input is missing.
+  rd_to_revenue numeric: Trailing-twelve-month research and development spending per unit of revenue, expressed as a decimal fraction (0.05 means 5%). It is NULL if revenue is not positive or an input is missing.
+  capex_to_revenue numeric: Trailing-twelve-month capital expenditures per unit of revenue, expressed as a decimal fraction (0.05 means 5%). It is NULL if revenue is not positive or an input is missing.
+  cash_conversion numeric: Operating cash flow generated per unit of net income over the trailing twelve months, expressed as a multiple (1 means operating cash flow equals net income). It is NULL if net income is not positive or an input is missing.
+  shareholder_payout numeric: Trailing-twelve-month dividends paid plus share repurchases, expressed in the filing’s reporting currency. When a trailing-twelve-month basis exists, each missing component counts as zero; otherwise the result is NULL.
+  altman_z_double_prime numeric: Altman Z″ financial distress score in unitless points: 6.56 × working capital/assets + 3.26 × retained earnings/assets + 6.72 × trailing-twelve-month operating income/assets + 1.05 × equity/liabilities. Working capital is current assets less current liabilities; the balances are period-end. The score is NULL if total assets or total liabilities are not positive or a required input is missing.
+  revenue_growth numeric: Year-over-year revenue change for a four-quarter source statement, calculated as current revenue divided by prior-year revenue minus one. It is a decimal fraction (−0.10 means a 10% decline) and is NULL for other statements, nonpositive prior revenue, or missing inputs.
+  piotroski_f_score bigint: Number of favorable Piotroski financial strength tests on a four-quarter source statement, from 0 to 9 and never greater than piotroski_signals. Missing tests earn no points; NULL means the statement does not cover four quarters.
+  piotroski_signals bigint: Number of Piotroski tests that could be evaluated on a four-quarter source statement, whether they passed or failed. It ranges from 0 to 9 and is NULL for statements that do not cover four quarters.
+  failed_checks text[]: Names of filing-level financial checks recorded as false, returned as a text array sorted by check name. An empty array means no check was recorded as false, not necessarily that every check ran or passed.
+
+sec.financialstrengthlatest (view): Financial strength measures for each company's latest financial filing with a matching strength record, one row per SEC Central Index Key (CIK). The view selects the filing from sec.financialfilings by latest period end, then filing date (undated first), then highest accession number, and takes its measures from sec.financialstrength. Flow measures generally use trailing 12 months; balance-sheet measures use period-end balances, while revenue growth and Piotroski measures use four-quarter statement comparisons.
+  accessionnumber text: SEC submission identifier for the selected filing. The standard EDGAR display format is 10 digits, a hyphen, 2 digits, a hyphen, and 6 digits; treat the identifier as text.
+  cik text: SEC Central Index Key identifying the company whose filing is selected. It is a digit identifier stored as text, not a stock ticker or a number to aggregate.
+  form text: SEC form designation for the selected submission. Standard designations include 10-K for an annual report and 10-Q for a quarterly report; an /A suffix designates an amendment.
+  filed date: Calendar date the selected submission was filed with the SEC, distinct from the financial period end. Stored as a date with no time of day; ISO display is YYYY-MM-DD.
+  fiscal_year integer: Company fiscal-year label attached to the selected filing, expressed as an integer year. It identifies the company's reporting year rather than the year the submission was filed.
+  fiscal_period text: Code identifying the filing's period within the company's fiscal year. SEC/XBRL conventions use codes such as FY for the full year and Q1 for the first fiscal quarter.
+  period_end date: Last calendar date of the financial reporting period covered by the selected filing. Stored as a date (ISO display YYYY-MM-DD) and used as the primary criterion for which filing is latest.
+  template text: Financial statement template code used to classify the selected filing for standardized reporting. It describes the statement layout, not the SEC submission form.
+  currency text: Reporting currency code for the filing's monetary amounts. The trailing-12-month calculation uses an annual filing in the same currency rather than converting amounts between currencies.
+  ttm_basis text: Method used to construct trailing-12-month flow measures. `fiscal_year` uses the reported four-quarter fiscal year when it is not flagged as short; `fiscal_year_plus_ytd` uses the prior full year plus current year-to-date less comparable prior year-to-date. NULL means neither basis was available; a basis does not guarantee that every input is present.
+  revenue numeric: Total revenue for the trailing 12 months ending at the filing's period end, in the row's reporting currency.
+  diluted_shares numeric: Diluted share count from the selected filing, measured in shares. This is carried through from the statement, not recomputed on a trailing-12-month basis.
+  gross_margin numeric: Trailing-12-month gross profit divided by revenue, expressed as a decimal fraction (0.25 means 25%). Calculated only when revenue is positive.
+  operating_margin numeric: Trailing-12-month operating income divided by revenue, expressed as a decimal fraction (0.25 means 25%). Calculated only when revenue is positive.
+  net_margin numeric: Trailing-12-month net income divided by revenue, expressed as a decimal fraction (0.25 means 25%). Calculated only when revenue is positive.
+  ebitda numeric: Trailing-12-month operating income plus depreciation and amortization, in the row's reporting currency. This is an operating-income-based EBITDA measure.
+  ebitda_margin numeric: Trailing-12-month EBITDA divided by revenue, expressed as a decimal fraction (0.25 means 25%). Calculated only when revenue is positive.
+  free_cash_flow numeric: Trailing-12-month operating cash flow less capital expenditures, in the row's reporting currency. A negative value means capital expenditures exceeded operating cash flow.
+  fcf_margin numeric: Trailing-12-month free cash flow divided by revenue, expressed as a decimal fraction (0.10 means 10%). Calculated only when revenue is positive.
+  owner_cash numeric: Trailing-12-month free cash flow less stock-based compensation, in the row's reporting currency. The measure deducts both capital expenditures and stock-based compensation from operating cash flow.
+  owner_cash_margin numeric: Trailing-12-month owner cash divided by revenue, expressed as a decimal fraction (0.10 means 10%). Calculated only when revenue is positive.
+  current_ratio numeric: Period-end current assets divided by current liabilities, expressed as a multiple (1.5 means 1.5 times). Calculated only when current liabilities are positive.
+  debt_to_equity numeric: Period-end total debt divided by total equity, expressed as a multiple (0.5 means debt is half of equity). Calculated only when total equity is positive.
+  net_debt numeric: Period-end total debt less cash, in the row's reporting currency. A negative value means cash exceeds total debt.
+  net_debt_to_ebitda numeric: Period-end net debt divided by trailing-12-month EBITDA, expressed as a multiple. Calculated only when EBITDA is positive; a negative multiple indicates cash exceeds total debt.
+  interest_coverage numeric: Trailing-12-month operating income divided by interest expense, expressed as a multiple (3 means operating income is three times interest expense). Calculated only when interest expense is positive.
+  return_on_equity numeric: Trailing-12-month net income divided by period-end total equity, expressed as a decimal fraction (0.12 means 12%). Calculated only when equity is positive, using ending rather than average equity.
+  return_on_assets numeric: Trailing-12-month net income divided by period-end total assets, expressed as a decimal fraction (0.08 means 8%). Calculated only when assets are positive, using ending rather than average assets.
+  sbc_to_revenue numeric: Trailing-12-month stock-based compensation divided by revenue, expressed as a decimal fraction (0.05 means 5%). Calculated only when revenue is positive.
+  rd_to_revenue numeric: Trailing-12-month research and development expense divided by revenue, expressed as a decimal fraction (0.05 means 5%). Calculated only when revenue is positive.
+  capex_to_revenue numeric: Trailing-12-month capital expenditures divided by revenue, expressed as a decimal fraction (0.05 means 5%). Calculated only when revenue is positive.
+  cash_conversion numeric: Trailing-12-month operating cash flow per unit of net income, expressed as a multiple (1.2 means cash flow is 1.2 times net income). Calculated only when net income is positive.
+  shareholder_payout numeric: Trailing-12-month dividends paid plus share repurchases, in the row's reporting currency. If a trailing-12-month basis exists, missing components count as zero; otherwise the result is NULL.
+  altman_z_double_prime numeric: Altman Z-double-prime financial distress score, expressed in unitless points. It sums 6.56 times working capital divided by assets, 3.26 times retained earnings divided by assets, 6.72 times trailing-12-month operating income divided by assets, and 1.05 times equity divided by liabilities. Balance-sheet inputs are period-end amounts, and assets and liabilities must both be positive.
+  revenue_growth numeric: Year-over-year change in revenue on a four-quarter statement, calculated as current revenue divided by prior-year revenue minus one. It is a decimal fraction (−0.10 means a 10% decline) and is calculated only when prior-year revenue is positive.
+  piotroski_f_score bigint: Number of favorable Piotroski financial strength signals on a four-quarter statement, in whole points from 0 to 9. Each passing signal earns one point; check `piotroski_signals` for how many signals could be evaluated. The score is NULL for other periods.
+  piotroski_signals bigint: Number of the nine Piotroski signals that could be evaluated on a four-quarter statement, from 0 to 9. This counts both passing and failing results, excludes missing results, and is NULL for other periods.
+  failed_checks text[]: Alphabetically sorted array of filing check codes whose recorded result is false. An empty array means no false result was recorded, not that every possible check ran or passed.
+
+sec.financialsttm (view): One row per SEC financial statement filing, with trailing twelve months (TTM) income and cash-flow measures through its period end, alongside filing-period diluted shares and period-end balances. The view uses a full fiscal year's figures directly; for interim filings it adds current year-to-date figures to the matching prior fiscal year and subtracts comparable prior-year year-to-date figures. TTM measures are null when a required input is missing.
+  accessionnumber text: SEC accession identifier of the filing that supplies the reporting period and filing metadata. Use it to link to the source financial statement and filing records.
+  cik text: SEC Central Index Key identifying the reporting entity. It is a digit-based identifier stored as text, not a numeric measure.
+  form text: SEC filing form code for the source filing, such as 10-K for an annual report or 10-Q for a quarterly report.
+  filed date: Calendar date the source filing was filed with the SEC, distinct from the financial period end. It is a date without a time of day.
+  fiscal_year integer: Issuer's fiscal-year label for the reporting period, stored as an integer year. It need not be the calendar year in which the filing was submitted.
+  fiscal_period text: Code identifying the source statement's reporting period within the issuer's fiscal year, such as a fiscal quarter or the full year.
+  period_end date: Last calendar date of the source financial reporting period. It is the endpoint of the trailing measures and the reference date for balance-sheet amounts.
+  template text: Financial statement layout code that identifies which reporting model applies to the filing's metrics. For example, `nonfinancial` identifies the nonfinancial-company layout.
+  currency text: Reporting currency code for the filing's monetary amounts, such as `USD` for US dollars. It does not apply to the diluted share count.
+  ttm_basis text: Method used to establish the trailing twelve months. `fiscal_year` uses the filing's full fiscal year; `fiscal_year_plus_ytd` uses the matched fiscal year plus current year-to-date minus comparable prior-year year-to-date. Null means neither basis was established.
+  fiscal_year_accession text: SEC accession identifier of the filing that supplies the full-year figures for the trailing calculation. It equals `accessionnumber` for a full-year row and identifies the matched annual filing for an interim row; it is null when no basis is established.
+  revenue numeric: Revenue from the issuer's business activities over the trailing twelve months, expressed in the reporting currency.
+  cost_of_revenue numeric: Costs attributable to the goods sold or services delivered that generated revenue over the trailing twelve months, expressed in the reporting currency.
+  gross_profit numeric: Profit or loss after cost of revenue and before other operating expenses over the trailing twelve months, expressed in the reporting currency.
+  research_and_development numeric: Expense for research and development activities over the trailing twelve months, expressed in the reporting currency.
+  selling_general_administrative numeric: Operating expenses for selling and for general and administrative functions over the trailing twelve months, expressed in the reporting currency.
+  operating_income numeric: Profit or loss from operations before nonoperating items and income taxes over the trailing twelve months, expressed in the reporting currency.
+  interest_expense numeric: Interest cost recognized as expense over the trailing twelve months, expressed in the reporting currency. It is an expense measure, not the net interest result.
+  net_interest numeric: Net result from interest income and interest expense over the trailing twelve months, expressed in the reporting currency.
+  pretax_income numeric: Profit or loss before income tax over the trailing twelve months, expressed in the reporting currency.
+  income_tax numeric: Income tax expense or benefit recognized in earnings over the trailing twelve months, expressed in the reporting currency. It is not cash taxes paid.
+  net_income numeric: Profit or loss after income taxes over the trailing twelve months, expressed in the reporting currency.
+  diluted_shares numeric: Weighted-average share count used for diluted earnings per share, including the effect of dilutive securities. The count is in shares for the source filing's reporting period and is not rolled forward to twelve months.
+  cash numeric: Cash and cash equivalents at the reporting period end, expressed in the reporting currency.
+  current_assets numeric: Assets classified as current on the issuer's balance sheet at the reporting period end, expressed in the reporting currency.
+  total_assets numeric: Total assets recognized on the issuer's balance sheet at the reporting period end, expressed in the reporting currency.
+  current_liabilities numeric: Obligations classified as current on the issuer's balance sheet at the reporting period end, expressed in the reporting currency.
+  total_liabilities numeric: Total liabilities recognized on the issuer's balance sheet at the reporting period end, expressed in the reporting currency. This includes obligations other than debt.
+  total_equity numeric: Total book equity on the issuer's balance sheet at the reporting period end, expressed in the reporting currency. It is an accounting balance, not market capitalization.
+  retained_earnings numeric: Accumulated earnings retained in equity after distributions, or the accumulated deficit, at the reporting period end. The balance is expressed in the reporting currency.
+  total_debt numeric: Outstanding borrowings at the reporting period end, expressed in the reporting currency. This is debt before deducting cash, not total liabilities.
+  operating_cash_flow numeric: Net cash provided by or used in operating activities over the trailing twelve months, expressed in the reporting currency.
+  investing_cash_flow numeric: Net cash provided by or used in investing activities over the trailing twelve months, expressed in the reporting currency.
+  financing_cash_flow numeric: Net cash provided by or used in financing activities over the trailing twelve months, expressed in the reporting currency.
+  capital_expenditures numeric: Spending on long-lived operating assets over the trailing twelve months, expressed in the reporting currency. This measure is treated as an outlay to subtract from operating cash flow when computing free cash flow.
+  stock_compensation numeric: Cost of share-based compensation over the trailing twelve months, expressed in the reporting currency. It measures compensation cost, not a share count.
+  depreciation_amortization numeric: Combined depreciation and amortization recognized over the trailing twelve months, expressed in the reporting currency.
+  dividends_paid numeric: Cash distributed as dividends over the trailing twelve months, expressed in the reporting currency. This measures payments, not dividends declared or dividends per share.
+  share_repurchases numeric: Cash spent buying back the issuer's own shares over the trailing twelve months, expressed in the reporting currency. It measures spending, not the number of shares repurchased.
+  noninterest_income numeric: Income from sources other than interest, such as fees and service charges, over the trailing twelve months. It is expressed in the reporting currency.
+  provision_for_credit_losses numeric: Expense or reversal recognized for expected credit losses over the trailing twelve months, expressed in the reporting currency. It is a period charge or benefit, not the ending allowance balance.
+  loans numeric: Issuer's outstanding loans held as assets at the reporting period end, expressed in the reporting currency.
+  deposits numeric: Deposits owed to depositors at the reporting period end, expressed in the reporting currency. This is a liability balance, not the amount deposited during the period.
+  premiums_earned numeric: Insurance premiums recognized as revenue for coverage provided over the trailing twelve months, expressed in the reporting currency. It measures premiums earned rather than premiums written or collected.
+
+sec.formernames (table): Historical names of SEC registrants, with one row per registrant, former name, and reported period of use. The CIK identifies the registrant in sec.cik.
+  cik text: SEC Central Index Key of the registrant that formerly used the name. It is a numeric identifier stored as text and matches sec.cik.cik.
+  name text: Former name of the SEC registrant identified by the CIK, as recorded for the period from datefrom to dateto.
+  datefrom timestamp with time zone: Reported start of the period in which the registrant used the former name. Stored as a timestamp with time zone.
+  dateto timestamp with time zone: Reported end of the period in which the registrant used the former name. Stored as a timestamp with time zone.
+  date_modified timestamp with time zone: Database timestamp recording when the former-name record was last stored or refreshed. Stored with time-zone support; null means no timestamp was recorded.
+
+sec.segmentdatasets (table): Load inventory for SEC segment datasets, with one row per dataset identifier. It records the remote source, load settings and counts; sec.segmentfacts identifies its source using that dataset identifier.
+  dataset text: Unique text identifier for a source dataset in the segment-data load inventory. The same identifier labels facts from that dataset in sec.segmentfacts.
+  url text: URL used to retrieve the source segment dataset. It identifies the remote dataset file rather than an individual SEC filing.
+  remote_size bigint: Size of the remote dataset file in bytes. Null means no remote size was recorded.
+  remote_last_modified text: Last-modified date and time reported for the remote dataset file, stored as text. Null means no remote modification time was recorded.
+  settings_hash text: Text fingerprint of the settings used for the dataset load. It identifies a settings configuration, not the contents of the downloaded file.
+  ciks text[]: SEC Central Index Keys for the registrants associated with the dataset load. Stored as an array of text identifiers.
+  submissions integer: Number of SEC filing submissions counted for the dataset load. The unit is submissions, not registrants or fact rows.
+  facts integer: Number of segment fact records counted for the dataset load. The unit is fact records, not filings.
+  loaded_at timestamp with time zone: Database timestamp recorded for the dataset load, stored with time-zone support. It records the load rather than the remote file's modification time.
+
+sec.segmentfacts (table): Numeric segment disclosures from SEC filings, with one row per filing accession, XBRL tag and taxonomy version, reporting end date and quarter count, unit, and dimension hash. The CIK identifies the filer in sec.cik, and the dataset identifies the source in sec.segmentdatasets.
+  accessionnumber text: SEC accession number identifying the filing that reported the fact. It is stored as text so leading zeros are significant to its representation.
+  cik text: SEC Central Index Key of the registrant associated with the filing. It is a numeric identifier stored as text and matches sec.cik.cik.
+  form text: SEC form type of the filing in which the fact was reported. The value is a filing form code, not a fiscal-period code.
+  filed date: Calendar date the source filing was filed with the SEC, without a time of day. This is separate from the end date of the reported fact; null means no filing date was recorded.
+  fiscal_year integer: Fiscal year designated for the source filing, stored as an integer year. It need not be the year of the fact's end date; null means no fiscal year was recorded.
+  fiscal_period text: Fiscal reporting period designated for the source filing, stored as a text code. It describes the filing's fiscal focus, not the number of quarters covered by the fact; null means no fiscal period was recorded.
+  tag text: XBRL concept name identifying what the fact measures. Interpret the tag together with version to identify the concept in its taxonomy.
+  version text: Taxonomy identifier that supplies the context for the XBRL tag. Interpret it with tag and is_custom to distinguish standard and filer-defined concepts.
+  is_custom boolean: Whether the XBRL concept is filer-defined. True denotes a custom concept; false denotes a standard taxonomy concept.
+  end_date date: Reporting date for a point-in-time fact or ending date for a duration fact. Stored as a calendar date with no time of day, distinct from the filing date.
+  quarters integer: Length of the fact's reporting period in whole quarters, ending on end_date. Under the SEC convention, zero denotes a point-in-time fact and positive counts denote duration facts.
+  unit text: XBRL unit of measure for the reported numeric fact. The text code gives the unit in which value is expressed, such as a currency, shares, or a ratio unit.
+  dimension_hash text: Text fingerprint of the fact's XBRL dimensional context. It distinguishes facts reported for different dimension sets when the other key fields match.
+  segments text: Text representation of the segment or other XBRL dimensional context for the fact. The latest-facts view uses this text to group comparable facts across filings.
+  dimensions jsonb: Structured XBRL dimensional context that specifies the segment or other breakdown to which the fact applies. Stored as JSONB.
+  value numeric: Numeric amount reported for the concept, period, and dimensional context, expressed in unit. The decimals field describes reporting accuracy rather than a scale multiplier; null is not a reported zero.
+  decimals integer: Reported decimal accuracy of the numeric fact, not a multiplier or the number of digits stored. Under the XBRL convention, zero means accuracy to units, positive integers indicate decimal places, and negative integers indicate rounding to tens, hundreds, or larger powers of ten.
+  coregistrant text: Co-registrant to which the fact applies, when one is identified in the filing data. Null means no co-registrant is recorded for the fact.
+  dataset text: Identifier of the source segment dataset from which the fact was loaded. It matches the dataset key in sec.segmentdatasets.
+  date_modified timestamp with time zone: Database timestamp recorded when the fact row was stored or refreshed, with time-zone support. It is not the SEC filing date or the fact's reporting date.
+
+sec.segmentfactslatest (view): Latest available numeric segment facts from SEC filings in `sec.segmentfacts`, one row per registrant, XBRL tag, fact end date, quarter count, unit, and segment text. Within each group, a missing filing date sorts first; otherwise the newest filing date wins, with the highest accession number in text order breaking filing-date ties. Taxonomy version and co-registrant do not define separate groups.
+  accessionnumber text: EDGAR accession number identifying the SEC submission that supplied the selected fact. It is text to preserve leading zeros; EDGAR conventionally displays it as 10, 2, and 6 digits separated by hyphens.
+  cik text: SEC Central Index Key (CIK) identifying the registrant associated with the source filing. It is a digit-based identifier stored as text and matches `sec.cik.cik`.
+  form text: SEC form code for the filing that reported the fact, such as 10-K or 10-Q. Where present, the /A suffix identifies an amendment.
+  filed date: Calendar date the source submission was filed with the SEC, recorded to the day and distinct from the fact's reporting end date. Null means no filing date was recorded.
+  fiscal_year integer: Fiscal year designated for the source filing, recorded as an integer year label. It need not be the calendar year of the fact's end date; null means no fiscal year was recorded.
+  fiscal_period text: Code for the fiscal reporting period designated in the source filing, such as FY for a fiscal year or Q1 for the first fiscal quarter. It describes the filing's fiscal focus, not the duration of the fact; null means no code was recorded.
+  tag text: XBRL concept name identifying what the fact measures. Read it with `version` to identify the concept in its taxonomy; the view groups by tag text without distinguishing taxonomy versions.
+  version text: XBRL taxonomy identifier that gives `tag` its taxonomy context. Use it with `tag` and `is_custom` to interpret standard and filer-defined concepts.
+  is_custom boolean: Whether the XBRL concept is defined by the filer. True means a filer-defined concept; false means a standard taxonomy concept.
+  end_date date: Calendar date on which a duration fact's reporting period ends or as of which a point-in-time fact is measured. It is recorded to the day and is distinct from the filing date.
+  quarters integer: Whole-quarter count for the fact period ending on `end_date`. Zero denotes a point-in-time fact and positive counts denote duration facts; the count is not the quarter's position in the fiscal year.
+  unit text: XBRL unit code in which the reported number is expressed, such as a currency, shares, or a ratio unit. Use it to interpret `value`.
+  dimension_hash text: Text fingerprint of the fact's XBRL dimensional context, used in the source fact key to distinguish dimension sets. This view groups facts by `segments`, not by this fingerprint.
+  segments text: Text representation of the fact's XBRL segment or other dimensional breakdown. The view uses this text as part of its key when grouping facts across filings; see `dimensions` for the structured context.
+  dimensions jsonb: Structured XBRL dimensions identifying the segment or other reporting breakdown to which the fact applies. Stored as JSONB; `segments` holds the corresponding text representation.
+  value numeric: Reported numeric amount for the XBRL concept, fact period, and dimensional context, expressed in `unit`. `decimals` describes reported accuracy, not a multiplier; null is not a reported zero.
+  decimals integer: Reported accuracy of the numeric fact, not a display scale or multiplier. Zero means accuracy to the unit, positive integers indicate decimal places, and negative integers indicate rounding to tens, hundreds, or larger powers of ten.
+  coregistrant text: Co-registrant to which the fact applies, when identified in the source filing data. Null means no co-registrant is recorded for the fact.
+  dataset text: Text identifier of the SEC segment dataset from which the selected fact was loaded. It matches the load inventory key `sec.segmentdatasets.dataset`.
+  date_modified timestamp with time zone: Database timestamp for when the underlying fact row was stored or refreshed, recorded with time-zone support. It is not the filing date and does not determine which fact the view selects.
+
+sec.tickers (table): Ticker symbols associated with SEC filers, one row per Central Index Key (CIK) and ticker symbol. A filer can have more than one symbol; `cik` matches the filer directory in `sec.cik`.
+  cik text: SEC Central Index Key (CIK) of the filer associated with the ticker symbol. It is a digit-based text identifier matching `sec.cik.cik` and forms the row key with `ticker`.
+  ticker text: Trading symbol associated with the SEC filer identified by `cik`. The symbol is stored as text and identifies a row together with `cik`.
+  date_modified timestamp with time zone: Database maintenance timestamp for the filer–ticker association, not the date the symbol became effective. It is stored with time-zone support and defaults to the current transaction timestamp on insert if no value is supplied.

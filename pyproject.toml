@@ -1,0 +1,48 @@
+[project]
+name = "modelcall"
+version = "0.1.0"
+description = "AI functions for PostgreSQL: classify, extract, check and reconcile data in SQL with the model you choose"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+dependencies = [
+    "anthropic>=1.0",
+    "fastapi>=0.115",
+    "jsonschema>=4.23",
+    "openai>=1.60",
+    "psycopg[binary,pool]>=3.2",
+    "pydantic>=2.7",
+    "pydantic-settings>=2.4",
+    "python-dotenv>=1.0",
+    "uvicorn[standard]>=0.30",
+]
+
+[project.optional-dependencies]
+bedrock = ["anthropic[bedrock]>=1.0"]
+vertex = ["anthropic[vertex]>=1.0"]
+dev = ["httpx>=0.27", "pytest>=8", "pytest-asyncio>=0.24"]
+
+[project.scripts]
+modelcall = "modelcall.__main__:main"
+
+[project.urls]
+Homepage = "https://github.com/tconwell/modelcall"
+Source = "https://github.com/tconwell/modelcall"
+Issues = "https://github.com/tconwell/modelcall/issues"
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["modelcall", "modelcall.providers"]
+
+[tool.setuptools.package-data]
+modelcall = ["sql/*.sql", "sql/migrations/*.sql", "sql/bridge/*.sql"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"

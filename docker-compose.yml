@@ -1,0 +1,57 @@
+# Local development stack. Ports are bound to 127.0.0.1 only.
+#
+#   cp .env.example .env        # then set MODELCALL_API_KEY, POSTGRES_PASSWORD and a provider key
+#   docker compose up --build -d
+#   docker compose exec engine modelcall install-bridge --engine-url http://engine:8420
+#
+# No model key? Run a local model with the "local" profile:
+#   docker compose --profile local up -d
+#   docker compose exec ollama ollama pull llama3.2
+#   docker compose exec engine modelcall check --schema <schema> --model ollama:llama3.2
+# (the engine reaches it as http://ollama:11434 through OLLAMA_HOST below)
+services:
+  postgres:
+    build:
+      context: .
+      dockerfile: docker/postgres/Dockerfile
+    environment:
+      POSTGRES_DB: modelcall
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - modelcall_postgres_data:/var/lib/postgresql/data
+      - ./demo_db:/demo_db:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d modelcall"]
+      interval: 2s
+      retries: 30
+
+  engine:
+    build:
+      context: .
+      dockerfile: docker/engine/Dockerfile
+    env_file:
+      - .env
+    environment:
+      MODELCALL_DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD}@postgres:5432/modelcall
+      OLLAMA_HOST: ${OLLAMA_HOST:-http://ollama:11434}
+    command: ["sh", "-c", "modelcall migrate && modelcall serve --worker"]
+    ports:
+      - "127.0.0.1:8420:8420"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  ollama:
+    image: ollama/ollama:0.12.6
+    profiles: ["local"]
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - modelcall_ollama_models:/root/.ollama
+
+volumes:
+  modelcall_postgres_data:
+  modelcall_ollama_models:
