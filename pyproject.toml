@@ -6,6 +6,18 @@ readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 requires-python = ">=3.12"
+keywords = ["postgresql", "sql", "llm", "ai", "classification", "extraction", "data-quality", "master-data"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: SQL",
+    "Topic :: Database",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
 dependencies = [
     "anthropic>=1.0",
     "fastapi>=0.115",
@@ -28,6 +40,7 @@ modelcall = "modelcall.__main__:main"
 
 [project.urls]
 Homepage = "https://github.com/tconwell/modelcall"
+Documentation = "https://github.com/tconwell/modelcall/blob/main/docs/guide.md"
 Source = "https://github.com/tconwell/modelcall"
 Issues = "https://github.com/tconwell/modelcall/issues"
 

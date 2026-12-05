@@ -8,7 +8,7 @@ modelcall lets you classify text, extract structured fields, check data quality 
 SELECT mod.classify(body, ARRAY['billing', 'bug', 'feature']) FROM support.tickets LIMIT 20;
 ```
 
-Snowflake ([Cortex AISQL](https://docs.snowflake.com/en/user-guide/snowflake-cortex/aisql)), Databricks ([AI Functions](https://docs.databricks.com/aws/en/large-language-models/ai-functions)) and BigQuery ([generative AI functions](https://docs.cloud.google.com/bigquery/docs/generative-ai-overview)) offer the same kind of functions inside their platforms. modelcall brings them to the PostgreSQL you already run, adds the work around the calls (estimates, budgets, evaluation, review), and extends them to enrichment, data quality and master data. See [how it compares](docs/comparison.md).
+Snowflake ([Cortex AISQL](https://docs.snowflake.com/en/user-guide/snowflake-cortex/aisql)), Databricks ([AI Functions](https://docs.databricks.com/aws/en/large-language-models/ai-functions)) and BigQuery ([generative AI functions](https://docs.cloud.google.com/bigquery/docs/generative-ai-overview)) offer the same kind of functions inside their platforms. modelcall brings them to the PostgreSQL you already run, adds the work around the calls (estimates, budgets, evaluation, review), and extends them to enrichment, data quality and master data. See [how it compares](https://github.com/tconwell/modelcall/blob/main/docs/comparison.md).
 
 - **Any PostgreSQL, 15 to 18.** Self-hosted or managed: it needs no superuser, and the `mod` schema and the worker need no database extensions. Inline calls such as `SELECT mod.classify(...)` additionally need a sync bridge using `plpython3u` or `http`.
 - **Any model.** Anthropic, Amazon Bedrock, Google Vertex AI, Microsoft Foundry, OpenAI, and any OpenAI-compatible endpoint, including local models. Different tasks can use different model profiles.
@@ -18,17 +18,17 @@ Snowflake ([Cortex AISQL](https://docs.snowflake.com/en/user-guide/snowflake-cor
 
 | | What you get |
 | --- | --- |
-| **AI functions in SQL** | `mod.classify`, `mod.filter`, `mod.extract` (into a table's row type), `mod.extract_json`, `mod.generate` and named tasks with `mod.run`, callable from any query. [Guide](docs/guide.md#ai-functions-in-sql) |
-| **Enrichment that stays current** | Attach a task to a table and a worker fills a column (or a side table) for every row, then keeps it current as rows are inserted or changed. Only changed inputs cost a call. [Guide](docs/guide.md#tasks-over-tables) |
-| **Definitions** | An agent reads the catalog and, where you allow it, the data, and proposes a business definition for every table and column. Approved definitions become `COMMENT`s, dbt docs and context for your agents. [Guide](docs/guide.md#definitions-and-the-agent) |
-| **Semantic data quality** | Checks whether each column holds what its definition says, judging distinct values instead of rows, and reports what the other values are. A `carrier` column where a fifth of the rows say "Store pickup" or "TBD" passes every not-null and format test, but not this one. [Guide](docs/guide.md#semantic-data-quality) |
-| **Master data** | Maps raw values to your code sets through approved crosswalks. Known values never call a model; each unknown value is asked about once, and the answer is a proposal. [Guide](docs/guide.md#master-data) |
-| **Entity resolution** | One master record per real-world entity across sources, with reviewed matches, golden records by survivorship rules, and undo. [Guide](docs/guide.md#entity-resolution) |
-| **Bronze-to-silver mappings** | A JSON spec, never model-written SQL, compiled to an idempotent upsert, previewed against the real data, reviewed, and rerun on every load. [Guide](docs/guide.md#bronze-to-silver-mappings) |
-| **Evaluation** | Accuracy, precision, cost and latency per model on your labelled examples. Corrections become examples, and auto-approval is allowed only on measured precision. [Guide](docs/guide.md#evaluation) |
-| **Review and governance** | Proposals reviewed in the terminal, on a web page or as a migration file in a pull request, and a data policy that decides which columns a model may see. [Guide](docs/guide.md#review-and-governance) |
-| **For agents and tools** | `modelcall mcp` serves definitions, quality results and mappings to coding and analytics agents; `modelcall export` writes dbt `schema.yml`, SQL or JSON. [Guide](docs/guide.md#agents-dbt-and-bi-tools) |
-| **Cost control** | Model routing, where a small model picks the least expensive tier each task needs; short inputs packed many to a call, prompt caching, provider batch APIs at about half price, cascades from a cheap model to a stronger one, and a cache that serves repeated calls for free. [Guide](docs/guide.md#cost-and-throughput) |
+| **AI functions in SQL** | `mod.classify`, `mod.filter`, `mod.extract` (into a table's row type), `mod.extract_json`, `mod.generate` and named tasks with `mod.run`, callable from any query. [Guide](https://github.com/tconwell/modelcall/blob/main/docs/guide.md#ai-functions-in-sql) |
+| **Enrichment that stays current** | Attach a task to a table and a worker fills a column (or a side table) for every row, then keeps it current as rows are inserted or changed. Only changed inputs cost a call. [Guide](https://github.com/tconwell/modelcall/blob/main/docs/guide.md#tasks-over-tables) |
+| **Definitions** | An agent reads the catalog and, where you allow it, the data, and proposes a business definition for every table and column. Approved definitions become `COMMENT`s, dbt docs and context for your agents. [Guide](https://github.com/tconwell/modelcall/blob/main/docs/guide.md#definitions-and-the-agent) |
+| **Semantic data quality** | Checks whether each column holds what its definition says, judging distinct values instead of rows, and reports what the other values are. A `carrier` column where a fifth of the rows say "Store pickup" or "TBD" passes every not-null and format test, but not this one. [Guide](https://github.com/tconwell/modelcall/blob/main/docs/guide.md#semantic-data-quality) |
+| **Master data** | Maps raw values to your code sets through approved crosswalks. Known values never call a model; each unknown value is asked about once, and the answer is a proposal. [Guide](https://github.com/tconwell/modelcall/blob/main/docs/guide.md#master-data) |
+| **Entity resolution** | One master record per real-world entity across sources, with reviewed matches, golden records by survivorship rules, and undo. [Guide](https://github.com/tconwell/modelcall/blob/main/docs/guide.md#entity-resolution) |
+| **Bronze-to-silver mappings** | A JSON spec, never model-written SQL, compiled to an idempotent upsert, previewed against the real data, reviewed, and rerun on every load. [Guide](https://github.com/tconwell/modelcall/blob/main/docs/guide.md#bronze-to-silver-mappings) |
+| **Evaluation** | Accuracy, precision, cost and latency per model on your labelled examples. Corrections become examples, and auto-approval is allowed only on measured precision. [Guide](https://github.com/tconwell/modelcall/blob/main/docs/guide.md#evaluation) |
+| **Review and governance** | Proposals reviewed in the terminal, on a web page or as a migration file in a pull request, and a data policy that decides which columns a model may see. [Guide](https://github.com/tconwell/modelcall/blob/main/docs/guide.md#review-and-governance) |
+| **For agents and tools** | `modelcall mcp` serves definitions, quality results and mappings to coding and analytics agents; `modelcall export` writes dbt `schema.yml`, SQL or JSON. [Guide](https://github.com/tconwell/modelcall/blob/main/docs/guide.md#agents-dbt-and-bi-tools) |
+| **Cost control** | Model routing, where a small model picks the least expensive tier each task needs; short inputs packed many to a call, prompt caching, provider batch APIs at about half price, cascades from a cheap model to a stronger one, and a cache that serves repeated calls for free. [Guide](https://github.com/tconwell/modelcall/blob/main/docs/guide.md#cost-and-throughput) |
 
 ## How it works
 
@@ -48,10 +48,10 @@ What it guarantees:
 
 ## Install
 
-Requirements: PostgreSQL 15 or later, a UTF8 database, and Python 3.12 or later where the engine runs. The installing role must be able to create schemas and roles; on managed services that's the admin user (see [installing on managed PostgreSQL](docs/install-managed.md)).
+Requirements: PostgreSQL 15 or later, a UTF8 database, and Python 3.12 or later where the engine runs. The installing role must be able to create schemas and roles; on managed services that's the admin user (see [installing on managed PostgreSQL](https://github.com/tconwell/modelcall/blob/main/docs/install-managed.md)).
 
 ```bash
-pip install git+https://github.com/tconwell/modelcall
+pip install modelcall
 export MODELCALL_DATABASE_URL=postgresql://admin@localhost/app
 modelcall doctor      # checks version, encoding, privileges and notifications
 modelcall migrate     # creates or upgrades the mod schema
@@ -59,7 +59,7 @@ modelcall migrate     # creates or upgrades the mod schema
 
 `modelcall migrate` creates the schema `mod` and five `NOLOGIN` roles: `modelcall_user` (call functions, read results), `modelcall_admin` (models, tasks, policy, agent runs), `modelcall_reviewer` (approve and apply proposals), `modelcall_engine` (what the engine connects as) and `modelcall_agent` (what the agent reads as). Can't run Python next to the database? `modelcall sql > install.sql` prints the same SQL for any client.
 
-For Claude on Amazon Bedrock or Google Vertex AI, install the extras: `pip install "modelcall[bedrock,vertex] @ git+https://github.com/tconwell/modelcall"`.
+For Claude on Amazon Bedrock or Google Vertex AI, install the extras: `pip install "modelcall[bedrock,vertex]"`.
 
 To keep tasks and checks current, run the engine with its worker as a login that is a member of `modelcall_engine`:
 
@@ -102,9 +102,9 @@ UPDATE mod.settings SET value = 'fast' WHERE key = 'default_model';
 | `foundry` | Claude on Microsoft Foundry | `params.resource` and `params.api_key_env` |
 | `openai` | OpenAI, and any compatible endpoint: Azure OpenAI, Databricks model serving, Gemini, Mistral, Groq, OpenRouter, vLLM, Ollama | `OPENAI_API_KEY` or `params.api_key_env`; `params.base_url` |
 
-Add `params.pricing` (`{"input_per_mtok": 1.0, "output_per_mtok": 5.0}`, USD per million tokens) and every call records what it cost. On the command line, `--model` takes a profile name or `provider:model` (`anthropic:claude-opus-5-5`, `openai:gpt-5-mini`, `ollama:llama3.2`); while no tiers are set, the first one you use becomes the default. More in the [guide](docs/guide.md#model-profiles).
+Add `params.pricing` (`{"input_per_mtok": 1.0, "output_per_mtok": 5.0}`, USD per million tokens) and every call records what it cost. On the command line, `--model` takes a profile name or `provider:model` (`anthropic:claude-opus-5-5`, `openai:gpt-5-mini`, `ollama:llama3.2`); while no tiers are set, the first one you use becomes the default. More in the [guide](https://github.com/tconwell/modelcall/blob/main/docs/guide.md#model-profiles).
 
-**Model tiers.** Give modelcall a low, medium and high model, and work that names no model is routed. The first time a task, checked column or inline call runs, the low model reads its instructions, output schema and a few sample inputs and picks the least expensive tier that will do it reliably. Every row after that runs on that tier. Once a subject has labelled examples, the guess is replaced by measurement: modelcall evaluates it on all three tiers and keeps the cheapest one that scores as well as the best (`modelcall evaluate task_name --route`). The decisions and their reasons are in `mod.routes`, and `mod.set_route('task_name', 'high')` overrides one. A model named on the call or the task always wins. More in the [guide](docs/guide.md#model-tiers-and-routing).
+**Model tiers.** Give modelcall a low, medium and high model, and work that names no model is routed. The first time a task, checked column or inline call runs, the low model reads its instructions, output schema and a few sample inputs and picks the least expensive tier that will do it reliably. Every row after that runs on that tier. Once a subject has labelled examples, the guess is replaced by measurement: modelcall evaluates it on all three tiers and keeps the cheapest one that scores as well as the best (`modelcall evaluate task_name --route`). The decisions and their reasons are in `mod.routes`, and `mod.set_route('task_name', 'high')` overrides one. A model named on the call or the task always wins. More in the [guide](https://github.com/tconwell/modelcall/blob/main/docs/guide.md#model-tiers-and-routing).
 
 ```bash
 modelcall models --low anthropic:claude-haiku-5-5 --medium anthropic:claude-sonnet-5-5 --high anthropic:claude-opus-5-5
@@ -163,7 +163,7 @@ SELECT mod.resolve('country', country_raw, context => source_system) FROM bronze
 SELECT * FROM mod.usage ORDER BY day DESC;   -- calls, cache hits, tokens and cost per day, model and task
 ```
 
-The [tutorial](docs/tutorial.md) walks through all of this on a small sample database, with real output, in about twenty minutes.
+The [tutorial](https://github.com/tconwell/modelcall/blob/main/docs/tutorial.md) walks through all of this on a small sample database, with real output, in about twenty minutes.
 
 ## Command line
 
@@ -181,23 +181,23 @@ The [tutorial](docs/tutorial.md) walks through all of this on a small sample dat
 | `modelcall serve`, `modelcall worker` | The engine and the worker |
 | `modelcall migrate`, `modelcall doctor` | Installs or upgrades the schema; checks a database |
 
-Commands take the database as an optional first argument or read `MODELCALL_DATABASE_URL`. Every command and option is in the [reference](docs/reference.md#command-line).
+Commands take the database as an optional first argument or read `MODELCALL_DATABASE_URL`. Every command and option is in the [reference](https://github.com/tconwell/modelcall/blob/main/docs/reference.md#command-line).
 
 ## Documentation
 
-- [Tutorial](docs/tutorial.md): enrich a small shop database, step by step, with real output.
-- [Guide](docs/guide.md): every capability, from AI functions in SQL to entity resolution, plus running in production.
-- [Reference](docs/reference.md): every SQL function, view, command, setting and role.
-- [Managed PostgreSQL](docs/install-managed.md): installing on RDS, Aurora, Cloud SQL and Azure without extensions or a superuser.
-- [How it compares](docs/comparison.md): the AI functions of Snowflake, Databricks, BigQuery, Azure, AlloyDB and Aurora beside modelcall's.
-- [Threat model](docs/threat-model.md): what a model can see, and how untrusted text in your data is handled.
-- [Case study](docs/case-study-findata.md): modelcall on 8.5 million rows of public market data, with every figure and the query behind it.
-- [Agent-accuracy benchmark](docs/agent-accuracy-findata.md): does an agent answer more questions right with modelcall's labels and definitions?
-- [demo_db/](demo_db/): sample data with runnable queries and walkthroughs for every feature.
+- [Tutorial](https://github.com/tconwell/modelcall/blob/main/docs/tutorial.md): enrich a small shop database, step by step, with real output.
+- [Guide](https://github.com/tconwell/modelcall/blob/main/docs/guide.md): every capability, from AI functions in SQL to entity resolution, plus running in production.
+- [Reference](https://github.com/tconwell/modelcall/blob/main/docs/reference.md): every SQL function, view, command, setting and role.
+- [Managed PostgreSQL](https://github.com/tconwell/modelcall/blob/main/docs/install-managed.md): installing on RDS, Aurora, Cloud SQL and Azure without extensions or a superuser.
+- [How it compares](https://github.com/tconwell/modelcall/blob/main/docs/comparison.md): the AI functions of Snowflake, Databricks, BigQuery, Azure, AlloyDB and Aurora beside modelcall's.
+- [Threat model](https://github.com/tconwell/modelcall/blob/main/docs/threat-model.md): what a model can see, and how untrusted text in your data is handled.
+- [Case study](https://github.com/tconwell/modelcall/blob/main/docs/case-study-findata.md): modelcall on 8.5 million rows of public market data, with every figure and the query behind it.
+- [Agent-accuracy benchmark](https://github.com/tconwell/modelcall/blob/main/docs/agent-accuracy-findata.md): does an agent answer more questions right with modelcall's labels and definitions?
+- [demo_db/](https://github.com/tconwell/modelcall/tree/main/demo_db): sample data with runnable queries and walkthroughs for every feature.
 
 ## Status
 
-modelcall is young: version 0.1, installed from GitHub. Everything described here is built and covered by tests that run against a real PostgreSQL (15 to 18 in CI) with a deterministic fake model provider. The tutorial, case study and benchmark were run with OpenAI models. Calls through the other providers, installation on actual managed services, and the Docker images are implemented but not yet verified end to end; [design-v1.md](docs/design-v1.md#implementation-status) tracks what is.
+modelcall is young: version 0.1. Everything described here is built and covered by tests that run against a real PostgreSQL (15 to 18 in CI) with a deterministic fake model provider. The tutorial, case study and benchmark were run with OpenAI models. Calls through the other providers, installation on actual managed services, and the Docker images are implemented but not yet verified end to end; [design-v1.md](https://github.com/tconwell/modelcall/blob/main/docs/design-v1.md#implementation-status) tracks what is.
 
 Issues and pull requests are welcome.
 
@@ -209,8 +209,8 @@ pip install -e ".[dev]"
 MODELCALL_TEST_ADMIN_URL=postgresql://postgres@localhost:5432/postgres pytest
 ```
 
-The tests need a PostgreSQL superuser connection with `plpython3u` available, and no API keys. Each run creates and drops its own database. CI ([.github/workflows/test.yml](.github/workflows/test.yml)) runs the suite on PostgreSQL 15, 16, 17 and 18 with Python 3.12 and 3.13, builds the wheel, and builds the Docker images.
+The tests need a PostgreSQL superuser connection with `plpython3u` available, and no API keys. Each run creates and drops its own database. CI ([.github/workflows/test.yml](https://github.com/tconwell/modelcall/blob/main/.github/workflows/test.yml)) runs the suite on PostgreSQL 15, 16, 17 and 18 with Python 3.12 and 3.13, builds the wheel, and builds the Docker images. Pushing a tag such as `v0.1.0` runs the same checks and then publishes that version to PyPI ([release.yml](https://github.com/tconwell/modelcall/blob/main/.github/workflows/release.yml)).
 
 ## License
 
-[Apache-2.0](LICENSE).
+[Apache-2.0](https://github.com/tconwell/modelcall/blob/main/LICENSE).

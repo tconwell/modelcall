@@ -86,7 +86,7 @@ psql -d modelcall_tutorial -f shop.sql
 ## 2. Install modelcall and connect a model
 
 ```bash
-pip install git+https://github.com/tconwell/modelcall
+pip install modelcall
 export MODELCALL_DATABASE_URL=postgresql://localhost/modelcall_tutorial
 export OPENAI_API_KEY=sk-...                  # or ANTHROPIC_API_KEY for a Claude profile
 modelcall migrate

@@ -374,8 +374,8 @@ UPDATE mod.settings SET value = 'fast' WHERE key = 'default_model';
 | Provider | Models | Credentials (engine side only) |
 | --- | --- | --- |
 | `anthropic` | Claude, Anthropic API | `ANTHROPIC_API_KEY`, or `params.api_key_env` |
-| `bedrock` | Claude on Amazon Bedrock (`pip install "modelcall[bedrock] @ git+https://github.com/tconwell/modelcall"`) | AWS credential chain: task or instance role, profile, keys; `params.aws_region` |
-| `vertex` | Claude on Google Cloud Vertex AI (`pip install "modelcall[vertex] @ git+https://github.com/tconwell/modelcall"`) | Application Default Credentials; `params.project_id`, `params.region` |
+| `bedrock` | Claude on Amazon Bedrock (`pip install "modelcall[bedrock]"`) | AWS credential chain: task or instance role, profile, keys; `params.aws_region` |
+| `vertex` | Claude on Google Cloud Vertex AI (`pip install "modelcall[vertex]"`) | Application Default Credentials; `params.project_id`, `params.region` |
 | `foundry` | Claude on Microsoft Foundry | `params.resource` and `params.api_key_env` |
 | `openai` | OpenAI and any Chat Completions-compatible endpoint: Azure OpenAI (v1), Databricks model serving, Gemini's OpenAI endpoint, Mistral, Groq, OpenRouter, vLLM, Ollama | `OPENAI_API_KEY` or `params.api_key_env`; `params.base_url` |
 
@@ -439,7 +439,7 @@ Evaluations, `mod.estimate`, budgets and auto-approval see the same model the en
 Requirements: PostgreSQL 15 or later, a UTF8 database, and Python 3.12 or later for the engine. **On managed Postgres (RDS, Cloud SQL, Azure), follow [install-managed.md](install-managed.md)**: no extensions or superuser needed.
 
 ```bash
-pip install git+https://github.com/tconwell/modelcall   # Claude on AWS or Google Cloud: "modelcall[bedrock,vertex] @ git+https://..."
+pip install modelcall   # Claude on AWS or Google Cloud: pip install "modelcall[bedrock,vertex]"
 export MODELCALL_DATABASE_URL=postgresql://...    # a role that can create schemas and roles
 modelcall doctor                                  # version, encoding, privileges, LISTEN/NOTIFY, pending migrations
 modelcall migrate                                 # creates or upgrades the mod schema (or: modelcall sql | psql)

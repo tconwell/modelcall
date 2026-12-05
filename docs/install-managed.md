@@ -7,7 +7,7 @@ modelcall needs no extensions and no superuser, so it installs on Amazon RDS and
 ## Fastest path: one command, nothing deployed
 
 ```bash
-pip install git+https://github.com/tconwell/modelcall
+pip install modelcall
 modelcall check "postgresql://admin@mydb.xxxx.rds.amazonaws.com/app?sslmode=require" --schema shop       --model anthropic:claude-opus-5-5          # or bedrock:anthropic.claude-opus-5-5, ollama:llama3.2
 ```
 
@@ -42,7 +42,7 @@ Managed services don't allow `plpython3u`, so the synchronous functions (`mod.ge
 `modelcall doctor` checks all of this:
 
 ```bash
-pip install git+https://github.com/tconwell/modelcall   # Claude on AWS or Google Cloud: "modelcall[bedrock] @ git+https://..."
+pip install modelcall   # Claude on AWS or Google Cloud: pip install "modelcall[bedrock]"
 export MODELCALL_DATABASE_URL='postgresql://admin:...@db.example.com:5432/app?sslmode=require'
 modelcall doctor
 ```
@@ -112,14 +112,14 @@ Upgrades: run `modelcall migrate` again with the installing role.
 
 Credentials never go into the database. The engine gets them from its environment or from the platform's own identity.
 
-**AWS: Claude on Amazon Bedrock.** Uses the task or instance role, or any AWS credential chain. Install `"modelcall[bedrock] @ git+https://github.com/tconwell/modelcall"`.
+**AWS: Claude on Amazon Bedrock.** Uses the task or instance role, or any AWS credential chain. Install `"modelcall[bedrock]"`.
 
 ```sql
 INSERT INTO mod.models (name, provider, model, params)
 VALUES ('claude', 'bedrock', 'anthropic.claude-opus-5-5', '{"aws_region": "us-east-1", "effort": "medium"}');
 ```
 
-**Google Cloud: Claude on Vertex AI.** Uses the service account, via Application Default Credentials. Install `"modelcall[vertex] @ git+https://github.com/tconwell/modelcall"`.
+**Google Cloud: Claude on Vertex AI.** Uses the service account, via Application Default Credentials. Install `"modelcall[vertex]"`.
 
 ```sql
 INSERT INTO mod.models (name, provider, model, params)
