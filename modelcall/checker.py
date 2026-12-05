@@ -39,6 +39,8 @@ CHANNEL = "modelcall_check"
 RECORD_CHUNK = 500
 READ_TIMEOUT_MS = 120_000
 SAMPLE_VALUES_FOR_DEFINITION = 40
+GENERIC_CATEGORIES = ("placeholder", "other")  # every category list ends with these
+RECATEGORIZE_MIN_OTHER = 2  # values in "other", with none in a specific category, before new categories are proposed
 
 JUDGE_INSTRUCTIONS = """\
 Judge whether one value stored in the column {column} belongs there, given the column's approved definition.
@@ -84,7 +86,7 @@ def _clean_categories(categories: list) -> list[str]:
         name = "_".join(c.strip().lower().replace("-", " ").split())
         if name and name not in out:
             out.append(name)
-    for required in ("placeholder", "other"):
+    for required in GENERIC_CATEGORIES:
         if required not in out:
             out.append(required)
     return out[:10]
@@ -229,9 +231,9 @@ class Checker:
         return result
 
     async def _propose(self, info: dict, definition: str, categories: list[str], rationale: str,
-                       call_id: Optional[int]) -> Optional[int]:
-        payload = {"object": "column", "schema": info["schema"], "table": info["table"], "column": info["column"],
-                   "comment": definition, "categories": categories}
+                       call_id: Optional[int], extra: Optional[dict] = None) -> Optional[int]:
+        payload = {**(extra or {}), "object": "column", "schema": info["schema"], "table": info["table"],
+                   "column": info["column"], "comment": definition, "categories": categories}
         try:
             row = await self.engine._fetchone(
                 "SELECT mod._comment_proposal(NULL, %s, %s, %s, 'conformance check') AS id",
@@ -432,8 +434,38 @@ class Checker:
         judged = await self._judge_groups(run, info, definition, dhash, todo)
         items.extend(judged)
         await self._record(run, items)
+        call_ids = [i.get("call_id") for i in judged]
+        call_ids.append(await self._recategorize(info, definition, judged))
         await self._finish(run, {"judged_values": sum(1 for i in judged if i.get("verdict")),
-                                 "cost_usd": await self._cost([i.get("call_id") for i in judged])})
+                                 "cost_usd": await self._cost(call_ids)})
+
+    async def _recategorize(self, info: dict, definition: dict, judged: list[dict]) -> Optional[int]:
+        """When the violation categories describe none of the values this run found not to belong (they all
+        went to placeholder or other, and at least RECATEGORIZE_MIN_OTHER to other), writes categories from
+        those values and proposes them for review. The categories in use stay until a person approves.
+        Returns the id of the call that wrote them."""
+        specific = [c for c in definition["categories"] if c not in GENERIC_CATEGORIES]
+        violating = sorted((i for i in judged if i.get("verdict") == "violates"),
+                           key=lambda i: -(i.get("occurrences") or 0))
+        in_other = sum(1 for i in violating if i.get("category") == "other")
+        if any(i.get("category") in specific for i in violating) or in_other < RECATEGORIZE_MIN_OTHER:
+            return None
+        categories, call_id = await self._write_categories(
+            info, definition["definition"], [{"raw": i["raw_value"], "n": i.get("occurrences")} for i in violating])
+        if not [c for c in categories if c not in GENERIC_CATEGORIES and c not in specific]:
+            return call_id  # nothing new to offer
+        extra: dict = {}
+        if definition.get("definition_status") == "proposed" and definition.get("proposal_id"):
+            # Keep what the open proposal says besides its categories (it is superseded by this one).
+            row = await self.engine._fetchone("SELECT payload FROM mod.proposals WHERE id = %s",
+                                              definition["proposal_id"])
+            extra = {k: v for k, v in ((row or {}).get("payload") or {}).items()
+                     if k in ("synonyms", "unit", "value_format", "examples")}
+        await self._propose(info, definition["definition"], categories,
+                            f"{in_other} of the {len(violating)} values this check found not to belong fit none of "
+                            f"the categories ({', '.join(definition['categories'])}) and went to other. These "
+                            "categories were written from those values.", call_id, extra)
+        return call_id
 
     async def _incremental(self, run: dict, info: dict) -> None:
         try:
@@ -485,13 +517,17 @@ class Checker:
                 await conn.execute("SELECT mod._check_record(%s, %s, %s)",
                                    (run["id"], run["lease_token"], Jsonb(_jsonable(items[start:start + RECORD_CHUNK]))))
 
-    async def _cost(self, call_ids: list) -> float:
+    async def _cost(self, call_ids: list) -> Optional[float]:
+        """What the calls cost; None (unknown) when one was made on a profile without prices."""
         ids = [i for i in call_ids if i]
         if not ids:
             return 0.0
         row = await self.engine._fetchone(
-            "SELECT coalesce(sum(cost_usd), 0) AS cost FROM mod.calls WHERE id = ANY (%s)", ids)
-        return float(row["cost"])
+            """SELECT CASE WHEN bool_or(cost_usd IS NULL AND cached_from IS NULL
+                                        AND coalesce(input_tokens, 0) + coalesce(output_tokens, 0) > 0)
+                           THEN NULL ELSE coalesce(sum(cost_usd), 0) END AS cost
+                 FROM mod.calls WHERE id = ANY (%s)""", ids)
+        return None if row["cost"] is None else float(row["cost"])
 
 
 def _jsonable(items: list[dict]) -> list[dict]:

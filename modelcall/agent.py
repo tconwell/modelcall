@@ -52,8 +52,10 @@ plain sentences, written for an analyst.
 comment; improve it only if it is wrong or clearly incomplete.
 - Mappings (loading a target table from source tables): describe the target and every source, profile keys and messy columns, and write a mapping spec. Get the grain right first: what one target row is, which source columns identify it, and which source row wins when several map to it (order_by). Run check_mapping and fix every error, then propose it with a rationale that states the grain, joins and any assumptions (units, date formats, sign conventions). If a meaning is ambiguous and the data cannot settle it, say so rather than guess.
 - Definitions for conformance checks: for a text column that holds a kind of thing (an organisation, a place, a \
-product, a status), add categories: the kinds of values that would not belong (for a shipping carrier \
-column: delivery_method, location, placeholder).
+product, a status), add categories that name the kinds of wrong values in that column's own values. In a shipping \
+carrier column: placeholder for "TBD", location for "Dock 7", delivery_method for "will call". Read them from the \
+column's values, never from the names of other columns, and end the list with placeholder and other. Add none for \
+identifiers, numbers, dates or free text.
 - Sensitivity, relationships, quality rules, tasks and transforms are proposals too. Propose a relationship only \
 after check_relationship shows how many rows have no match; propose a transform only after check_transform shows \
 no failures.
@@ -175,9 +177,9 @@ class RunContext:
             entry = {"role": "assistant", "text": turn.text, "provider": getattr(provider, "name", None),
                      "tool_calls": [{"id": c.id, "name": c.name, "input": c.input} for c in turn.tool_calls],
                      "raw": turn.raw}
-            await self._step("assistant", entry, turn.input_tokens, turn.output_tokens,
+            await self._step("assistant", entry, turn.input_tokens, turn.output_tokens,  # cost None: no prices
                              call_cost(profile, turn.input_tokens, turn.output_tokens,
-                                       turn.cache_read_tokens, turn.cache_write_tokens) or 0.0)
+                                       turn.cache_read_tokens, turn.cache_write_tokens))
             messages.append(entry)
 
             if turn.refused:
@@ -250,7 +252,7 @@ class RunContext:
         return messages
 
     async def _step(self, kind: str, content: dict, input_tokens: Optional[int] = None,
-                    output_tokens: Optional[int] = None, cost: float = 0.0) -> None:
+                    output_tokens: Optional[int] = None, cost: Optional[float] = 0.0) -> None:
         async with self.engine.pool.connection() as conn:
             await conn.execute("SELECT mod._agent_step(%s::bigint, %s::uuid, %s::text, %s::jsonb, %s::int, %s::int, %s::numeric)",
                                (self.id, self.token, kind, Jsonb(content), input_tokens, output_tokens, cost))

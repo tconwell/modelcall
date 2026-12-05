@@ -40,6 +40,7 @@ Named tasks that a worker runs over a table's rows and keeps current.
 | `mod.attach(task, source, input, output, watch, budget, mode, reprocess_on_change)` | `bigint` | Binds a task to a table: queues every row, and with watch, new and changed rows. Writes to a column or a side table. |
 | `mod.estimate(task, source, input, mode)` | `rows` | Dry run: rows, distinct inputs, calls, tokens, cost online and in batch mode, and the columns that leave the database. |
 | `mod.backfill(task, source, reprocess)` | `bigint` | Queues rows without a current result; reprocess queues every row. |
+| `mod.set_watch(task, source, watch)` | `boolean` | Turns watching on or off for an attachment; true when it changed. Turning it on also queues rows added or changed meanwhile. |
 | `mod.pause(task, source)` | `void` | Stops processing an attachment. |
 | `mod.resume(task, source, budget)` | `void` | Restarts it, optionally with a higher budget. |
 | `mod.correct(task, source, key, value, note)` | `void` | Fixes one result by hand and records it as an example. |
@@ -167,7 +168,7 @@ One master record per real-world entity across sources.
 | `mod.conformance_trend` | Conformance over time. |
 | `mod.value_judgments` | Every judged value, per definition: verdict, category, rationale, method. |
 | `mod.proposals`, `mod.proposal_events` | Proposals with target, payload, rationale and status; every decision on them. |
-| `mod.job_status` | Per attachment: state, pending, done, failed, abstained, calls, cache hits, tokens, cost, last error, pause reason. |
+| `mod.job_status` | Per attachment: state, pending, done, failed, abstained, calls, cache hits, tokens, cost, last error, pause reason. Cost is `NULL` (unknown) when a call was made on a profile without prices, here and in `mod.agent_status` and `mod.usage`. |
 | `mod.work` | The row-level queue of attached tasks, with failures. |
 | `mod.agent_status`, `mod.agent_steps` | Agent runs and their steps. |
 | `mod.calls` | The ledger: every call's model, task version, outcome, tokens, latency, cost and result. Partitioned by month. |
@@ -192,10 +193,10 @@ Commands take the database as an optional first argument, or read `MODELCALL_DAT
 | --- | --- | --- |
 | `modelcall check` | Semantic data quality report; installs if needed and asks before sharing values. | `--schema`, `--table`, `--column`, `--reference`, `--allow-values`, `--yes`, `--top`, `--fail-under`, `--model` |
 | `modelcall annotate` | The agent proposes definitions for a schema. | `--schema`, `--changed`, `--max-steps`, `--export sql\|dbt\|json`, `--out`, `--model` |
-| `modelcall classify` | Labels every row into a column or side table. | `--table`, `--input`, `--labels`, `--output`, `--task`, `--instructions`, `--pack`, `--watch`, `--batch`, `--model` |
+| `modelcall classify` | Labels every row into a column or side table. Run again with `--watch` to start watching a column it already fills. | `--table`, `--input`, `--labels`, `--output`, `--task`, `--instructions`, `--pack`, `--watch`, `--batch`, `--model` |
 | `modelcall evaluate SUBJECT` | Accuracy, precision, cost and latency per model; with `--route`, on the three tiers, and routes the subject by the result. | `--models`, `--route` |
 | `modelcall models` | Sets the default model and the low, medium and high tiers; shows profiles, tiers and recent routes. | `--low`, `--medium`, `--high`, `--default`, `--no-tiers` |
-| `modelcall run` | Installs if needed, runs SQL, processes every queue to completion, exits. | `--sql` (repeatable), `--model` |
+| `modelcall run` | Installs if needed, runs SQL, processes every queue to completion, exits. Lists rows that failed or will retry, with the last error, and then exits with 2. | `--sql` (repeatable), `--model` |
 | `modelcall review` | Pages through proposals in the terminal. | `--run`, `--kind`, `--status`, `--domain`, `--search` |
 | `modelcall export` | Definitions, rules and proposals as SQL, dbt or JSON. | `--format sql\|dbt\|json`, `--schema`, `--run`, `--approved`, `--sources`, `--out` |
 | `modelcall mcp` | MCP server (stdio) for coding and analytics agents. |  |

@@ -26,6 +26,14 @@ class CliError(SystemExit):
         super().__init__(f"modelcall: {message}")
 
 
+def database_error(exc: psycopg.Error) -> str:
+    """An error the database raised, as a line (and its hint) to print instead of a traceback."""
+    diag = getattr(exc, "diag", None)
+    message = (diag.message_primary if diag else None) or (str(exc).strip().splitlines() or [type(exc).__name__])[0]
+    hint = diag.message_hint if diag else None
+    return f"modelcall: {message.removeprefix('modelcall: ')}" + (f"\n  hint: {hint}" if hint else "")
+
+
 # ------------------------------------------------------------------ plumbing
 def database_url(given: Optional[str]) -> str:
     if given:
@@ -186,6 +194,32 @@ def table(rows: list[dict], columns: list[str], out: Callable[[str], None] = pri
         out("  ".join(v.ljust(w) for v, w in zip(row, widths)))
 
 
+UNPRICED_NOTE = ("Cost unknown: the model profile has no prices. Add params.pricing to it to record costs "
+                 "(`modelcall models` shows which profiles have them).")
+
+
+def money(value: Any, digits: int = 4) -> str:
+    """Dollars, or "unknown" when a call was made on a model profile without prices."""
+    return "unknown" if value is None else f"${float(value):.{digits}f}"
+
+
+def report_unfinished(conn: psycopg.Connection, since: Any, out: Callable[[str], None] = print) -> int:
+    """Prints, per task, the work items processed since `since` that did not finish, with the latest error.
+    Returns how many there were."""
+    problems = rows(conn, """
+        SELECT a.task, a.source::text AS source,
+               count(*) FILTER (WHERE w.state = 'failed') AS failed,
+               count(*) FILTER (WHERE w.state = 'pending') AS retrying,
+               (array_agg(w.error_code || ': ' || w.error ORDER BY w.updated_at DESC))[1] AS error
+          FROM mod.work w JOIN mod.attachments a ON a.id = w.attachment_id
+         WHERE w.updated_at >= %s AND w.error IS NOT NULL AND w.state IN ('failed', 'pending')
+         GROUP BY 1, 2 ORDER BY 1, 2""", (since,))
+    for p in problems:
+        parts = [f"{p['failed']} failed"] * bool(p["failed"]) + [f"{p['retrying']} will retry"] * bool(p["retrying"])
+        out(f"{p['task']} on {p['source']}: {' and '.join(parts)}. Last error: {p['error']}")
+    return sum(p["failed"] + p["retrying"] for p in problems)
+
+
 def _fmt(value: Any) -> str:
     if value is None:
         return ""
@@ -221,9 +255,15 @@ def cmd_run(args, out: Callable[[str], None] = print) -> int:
             if cur.description:
                 result = [dict(zip([d.name for d in cur.description], r)) for r in cur.fetchall()]
                 table(result, [d.name for d in cur.description], out)
+        since = conn.execute("SELECT clock_timestamp()").fetchone()[0]
     counts = drain(url, out)
-    out("Done: " + ", ".join(f"{n} {what}" for what, n in counts.items() if n) if any(counts.values())
-        else "Done: nothing was queued.")
+    with connect(url) as conn:
+        unfinished = report_unfinished(conn, since, out)
+    processed = ", ".join(f"{n} {what}" for what, n in counts.items() if n)
+    if unfinished:
+        out(f"Processed {processed}; {unfinished} work item(s) did not finish (above).")
+        return 2
+    out(f"Done: {processed}" if processed else "Done: nothing was queued.")
     return 0
 
 
@@ -391,11 +431,16 @@ def cmd_annotate(args, out: Callable[[str], None] = print, confirm: Callable[[st
     with connect(url) as conn:
         status = rows(conn, """SELECT id AS run, state, stop_reason, steps, proposals, round(cost_usd, 4) AS usd, error
                                  FROM mod.agent_status WHERE id = ANY (%s) ORDER BY id""", (runs,))
-        table(status, ["run", "state", "stop_reason", "steps", "proposals", "usd"], out)
+        unpriced = any(r["usd"] is None and r["steps"] for r in status)
+        table([{**r, "usd": "unknown" if r["usd"] is None and r["steps"] else r["usd"]} for r in status],
+              ["run", "state", "stop_reason", "steps", "proposals", "usd"], out)
         for r in status:
             if r["error"]:
                 out(f"  run {r['run']}: {r['error']}")
-        out(f"{sum(r['proposals'] or 0 for r in status)} proposals, ${sum(float(r['usd'] or 0) for r in status):.4f}")
+        total = None if unpriced else sum(float(r["usd"] or 0) for r in status)
+        out(f"{sum(r['proposals'] or 0 for r in status)} proposals, {money(total)}")
+        if unpriced:
+            out(UNPRICED_NOTE)
         if args.export:
             from . import export
 
@@ -414,23 +459,31 @@ def cmd_classify(args, out: Callable[[str], None] = print) -> int:
     if len(labels) < 2:
         raise CliError("--labels needs at least two labels, comma-separated")
     task = args.task or re.sub(r"[^a-z0-9_]+", "_", f"classify_{args.table}_{args.output}".lower())[:60]
+    notes: list[str] = []  # printed once the setup below has committed
     with connect(url) as conn:
-        model = ensure_model(conn, args.model, out)
-        conn.execute("SELECT mod.create_task(%s, %s, mod.enum_of(VARIADIC %s), %s, true, pack => %s, promote => true)",
-                     (task, args.instructions or "Classify the input into exactly one of the labels.", labels, model,
-                      args.pack))
-        attached = conn.execute("SELECT EXISTS (SELECT FROM mod.attachments WHERE task = %s AND source = %s::regclass)",
-                                (task, args.table)).fetchone()[0]
-        if not attached:
-            est = rows(conn, "SELECT rows, calls, est_usd, sends_columns, provider FROM mod.estimate(%s, %s::regclass, %s)",
-                       (task, args.table, args.input))[0]
-            out(f"{est['rows']} rows in {est['calls']} calls to {est['provider']}"
-                + (f", about ${est['est_usd']}" if est["est_usd"] is not None else "")
-                + f"; sends columns: {', '.join(est['sends_columns'])}")
-            conn.execute("SELECT mod.attach(%s, %s::regclass, %s, %s, watch => %s, mode => %s)",
-                         (task, args.table, args.input, args.output, args.watch, "batch" if args.batch else "online"))
-        else:
-            conn.execute("SELECT mod.backfill(%s, %s::regclass)", (task, args.table))
+        with conn.transaction():  # all of the setup or, if a step fails, none of it
+            model = ensure_model(conn, args.model, notes.append)
+            conn.execute("SELECT mod.create_task(%s, %s, mod.enum_of(VARIADIC %s), %s, true, pack => %s, promote => true)",
+                         (task, args.instructions or "Classify the input into exactly one of the labels.", labels, model,
+                          args.pack))
+            attached = conn.execute("SELECT watch FROM mod.attachments WHERE task = %s AND source = %s::regclass",
+                                    (task, args.table)).fetchone()
+            if attached is None:
+                est = rows(conn, "SELECT rows, calls, est_usd, sends_columns, provider FROM mod.estimate(%s, %s::regclass, %s)",
+                           (task, args.table, args.input))[0]
+                notes.append(f"{est['rows']} rows in {est['calls']} calls to {est['provider']}"
+                             + (f", about ${est['est_usd']}" if est["est_usd"] is not None else "")
+                             + f"; sends columns: {', '.join(est['sends_columns'])}")
+                conn.execute("SELECT mod.attach(%s, %s::regclass, %s, %s, watch => %s, mode => %s)",
+                             (task, args.table, args.input, args.output, args.watch, "batch" if args.batch else "online"))
+            elif args.watch and not attached[0]:  # attached earlier without --watch; also queues rows changed since
+                conn.execute("SELECT mod.set_watch(%s, %s::regclass)", (task, args.table))
+                notes.append(f"Now watching {args.table}: new and changed rows are queued for the worker.")
+            else:
+                conn.execute("SELECT mod.backfill(%s, %s::regclass)", (task, args.table))
+        since = conn.execute("SELECT clock_timestamp()").fetchone()[0]
+    for note in notes:
+        out(note)
     if args.batch:
         out("Submitted to the provider's batch API; results arrive within 24 hours. Run `modelcall run` later "
             "(or keep `modelcall worker` running) to collect them.")
@@ -442,10 +495,15 @@ def cmd_classify(args, out: Callable[[str], None] = print) -> int:
             query = sql.SQL("SELECT {c}::text AS label, count(*) AS rows FROM {t} GROUP BY 1 ORDER BY 2 DESC").format(
                 c=sql.Identifier(args.output), t=sql.Identifier(*args.table.split(".", 1)))
             table(conn.cursor(row_factory=dict_row).execute(query).fetchall(), ["label", "rows"], out)
-        table(rows(conn, "SELECT items, done, failed, abstained, calls, cache_hits, cost_usd FROM mod.job_status "
-                         "WHERE task = %s ORDER BY job DESC LIMIT 1", (task,)),
+        job = rows(conn, "SELECT items, done, failed, abstained, calls, cache_hits, cost_usd FROM mod.job_status "
+                         "WHERE task = %s ORDER BY job DESC LIMIT 1", (task,))
+        unpriced = any(j["cost_usd"] is None and j["calls"] for j in job)
+        table([{**j, "cost_usd": "unknown" if j["cost_usd"] is None else j["cost_usd"]} for j in job],
               ["items", "done", "failed", "abstained", "calls", "cache_hits", "cost_usd"], out)
-    return 0
+        if unpriced:
+            out(UNPRICED_NOTE)
+        unfinished = report_unfinished(conn, since, out)
+    return 2 if unfinished else 0
 
 
 def cmd_evaluate(args, out: Callable[[str], None] = print) -> int:

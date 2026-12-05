@@ -152,6 +152,8 @@ def test_annotate_profiles_every_column_before_the_agent_writes(database_url, db
     code, output = run_cli(["annotate", database_url, "--schema", schema, "--model", model])
     assert code == 0, output
     assert "Not shared" in output and "1 agent run(s) queued" in output  # both relations fit one run
+    assert "proposals, unknown" in output and "Cost unknown" in output  # the fake profile has no prices
+    assert one(db, "SELECT cost_usd FROM mod.agent_status ORDER BY id DESC LIMIT 1") is None
     goal = last_goal()
     assert f"{schema}.betas" in goal and f"{schema}.weekly" in goal
     assert "distinct in 17% of rows" in goal and "values not shared" in goal  # statistics, but no values
@@ -413,3 +415,150 @@ def test_check_exits_2_when_a_check_cannot_run(database_url, db, orders, add_mod
     db.execute(f"COMMENT ON COLUMN {schema}.orders.carrier IS NULL")
     code, output = run_cli(["check", database_url, "--schema", schema, "--model", broke, "--allow-values", "--yes"])
     assert code == 2 and "quota_exceeded" in output
+
+
+def run_main(argv: list[str], monkeypatch) -> str:
+    """The entry point, as the shell runs it: the message it exits with."""
+    from modelcall import __main__ as entry
+
+    monkeypatch.setattr(entry, "load_env_file", lambda *a, **k: None)  # not the developer's .env
+    with pytest.raises(SystemExit) as exit_:
+        entry.main(argv)
+    return str(exit_.value.code)
+
+
+@pytest.fixture
+def tickets(db, add_model):
+    """A ticket table without the output column yet, and an unpriced fake model."""
+    table = f"public.tk_{uuid.uuid4().hex[:8]}"
+    db.execute(f"CREATE TABLE {table} (id int PRIMARY KEY, body text)")
+    db.execute(f"INSERT INTO {table} SELECT g, 'refund ' || g FROM generate_series(1, 5) g")
+    model = add_model(f"tk_{uuid.uuid4().hex[:6]}", {"responses": {"refund": "billing"}})
+    yield table, model
+    db.execute("SELECT mod.detach(task, source) FROM mod.attachments WHERE source = %s::regclass", (table,))
+
+
+def test_classify_reports_a_database_error_in_one_line_and_changes_nothing(database_url, db, tickets, monkeypatch):
+    table, model = tickets
+    db.execute("UPDATE mod.settings SET value = '' WHERE key = 'default_model'")
+    task = f"tk_{uuid.uuid4().hex[:6]}"
+    message = run_main(["classify", database_url, "--table", table, "--input", "body", "--output", "topic",
+                        "--labels", "billing,bug", "--task", task, "--model", model], monkeypatch)
+    assert message.startswith(f"modelcall: mod.attach: {table.removeprefix('public.')} has no column topic")
+    assert "\n  hint: To write results to a side table" in message and "Traceback" not in message
+    # The setup is all or nothing: no task, and the model did not become the default.
+    assert one(db, "SELECT count(*) FROM mod.tasks WHERE name = %s", task) == 0
+    assert one(db, "SELECT value FROM mod.settings WHERE key = 'default_model'") == ""
+
+
+def test_classify_watch_on_a_rerun_turns_watching_on(database_url, db, tickets):
+    table, model = tickets
+    db.execute(f"ALTER TABLE {table} ADD COLUMN topic text")
+    argv = ["classify", database_url, "--table", table, "--input", "body", "--output", "topic",
+            "--labels", "billing,bug", "--model", model]
+    code, output = run_cli(argv)
+    assert code == 0, output
+    assert one(db, "SELECT watch FROM mod.attachments WHERE source = %s::regclass", table) is False
+    code, output = run_cli(argv + ["--watch"])
+    assert code == 0 and f"Now watching {table}" in output, output
+    attachment = one(db, "SELECT id FROM mod.attachments WHERE source = %s::regclass", table)
+    assert one(db, "SELECT watch FROM mod.attachments WHERE id = %s", attachment) is True
+    assert one(db, "SELECT count(*) FROM pg_trigger WHERE tgrelid = %s::regclass AND tgname LIKE %s",
+               table, f"modelcall_{attachment}_%") == 4
+    db.execute(f"INSERT INTO {table} VALUES (6, 'refund 6')")  # captured by the new triggers
+    assert one(db, "SELECT count(*) FROM mod.work WHERE attachment_id = %s AND state = 'pending'", attachment) == 1
+    code, output = run_cli(argv + ["--watch"])  # already watching: says nothing about it
+    assert code == 0 and "Now watching" not in output
+    assert one(db, "SELECT mod.set_watch(task, source, false) FROM mod.attachments WHERE id = %s", attachment) is True
+    assert one(db, "SELECT count(*) FROM pg_trigger WHERE tgrelid = %s::regclass AND tgname LIKE %s",
+               table, f"modelcall_{attachment}_%") == 0
+
+
+def test_costs_without_prices_are_unknown_not_zero(database_url, db, tickets, add_model):
+    table, unpriced = tickets
+    db.execute(f"ALTER TABLE {table} ADD COLUMN topic text")
+    db.execute(f"UPDATE {table} SET body = body || %s", (f" {uuid.uuid4().hex}",))  # no cache hits
+    task = f"tk_{uuid.uuid4().hex[:6]}"
+    code, output = run_cli(["classify", database_url, "--table", table, "--input", "body", "--output", "topic",
+                            "--labels", "billing,bug", "--task", task, "--model", unpriced])
+    assert code == 0, output
+    assert "unknown" in output and "Cost unknown: the model profile has no prices" in output
+    assert "0.000000" not in output
+    assert one(db, "SELECT cost_usd FROM mod.job_status WHERE task = %s ORDER BY job DESC LIMIT 1", task) is None
+    assert one(db, "SELECT bool_and(cost_usd IS NULL) FROM mod.usage WHERE task = %s", task) is True
+
+    priced = add_model(f"pr_{uuid.uuid4().hex[:6]}", {"responses": {"refund": "billing"},
+                                                      "pricing": {"input_per_mtok": 1, "output_per_mtok": 5}})
+    other = f"{table}_priced"
+    db.execute(f"CREATE TABLE {other} AS SELECT id, body || ' priced' AS body, topic FROM {table}")
+    db.execute(f"ALTER TABLE {other} ADD PRIMARY KEY (id)")
+    try:
+        code, output = run_cli(["classify", database_url, "--table", other, "--input", "body", "--output", "topic",
+                                "--labels", "billing,bug", "--task", f"{task}_p", "--model", priced])
+        assert code == 0 and "Cost unknown" not in output, output
+        assert one(db, "SELECT cost_usd FROM mod.job_status WHERE task = %s", f"{task}_p") > 0
+    finally:
+        db.execute("SELECT mod.detach(task, source) FROM mod.attachments WHERE source = %s::regclass", (other,))
+
+
+def test_run_reports_work_that_did_not_finish(database_url, db, tickets):
+    table, _ = tickets
+    db.execute(f"ALTER TABLE {table} ADD COLUMN topic text")
+    db.execute("UPDATE mod.settings SET value = '' WHERE key = 'default_model'")
+    assert one(db, "SELECT count(*) FROM mod.settings WHERE key LIKE 'model\\_%%' AND value <> ''") == 0
+    task = f"tk_{uuid.uuid4().hex[:6]}"
+    warnings: list[str] = []
+
+    def note(diag) -> None:
+        warnings.append(diag.message_primary)
+
+    db.add_notice_handler(note)
+    try:
+        db.execute("SELECT mod.create_task(%s, 'Classify.', mod.enum_of('billing', 'bug'))", (task,))
+        db.execute("SELECT * FROM mod.estimate(%s, %s::regclass, 'body')", (task, table))
+        db.execute("SELECT mod.attach(%s, %s::regclass, 'body', 'topic', watch => false)", (task, table))
+    finally:
+        db.remove_notice_handler(note)
+    assert any(w.startswith(f"mod.estimate: task {task} has no model to run on") for w in warnings), warnings
+    assert any(w.startswith(f"mod.attach: task {task} has no model to run on") for w in warnings), warnings
+    code, output = run_cli(["run", database_url])
+    assert code == 2, output
+    assert f"{task} on {table.removeprefix('public.')}: 5 will retry. Last error: config_error: no model given" in output
+    assert "did not finish" in output.splitlines()[-1]
+
+
+def test_agent_categories_are_kept_for_text_columns_only(db):
+    schema = f"cat_{uuid.uuid4().hex[:8]}"
+    db.execute(f"CREATE SCHEMA {schema}; CREATE TABLE {schema}.orders (id int, customer_id int, carrier text)")
+
+    def propose(column: str) -> dict:
+        pid = one(db, "SELECT mod._comment_proposal(NULL, %s, 'test', '{}', 'test')", Jsonb({
+            "object": "column", "schema": schema, "table": "orders", "column": column,
+            "comment": f"The {column}.", "categories": ["placeholder", "other"]}))
+        return one(db, "SELECT payload FROM mod.proposals WHERE id = %s", pid)
+
+    assert "categories" not in propose("customer_id")
+    assert propose("carrier")["categories"] == ["placeholder", "other"]
+
+
+def test_check_proposes_categories_when_the_ones_in_use_fit_nothing(database_url, db, orders, add_model):
+    schema, _ = orders
+    column = f"{schema}.orders.carrier"
+    db.execute(f"INSERT INTO {schema}.orders (carrier) VALUES ('Warehouse 3')")
+    db.execute("SELECT mod.define(%s, 'The shipping carrier that delivers the order.', "
+               "ARRAY['customer_name', 'country'])", (column,))
+    model = add_model(f"rc_{uuid.uuid4().hex[:6]}", {"responses": {
+        "Store pickup": {"verdict": "violates", "category": "other", "rationale": "a delivery method"},
+        "Warehouse 3": {"verdict": "violates", "category": "other", "rationale": "a location"},
+        "N/A": {"verdict": "violates", "category": "placeholder", "rationale": "placeholder"},
+        "\"sample_values\":[\"": {"categories": ["location", "delivery_method"]}}})
+    code, output = run_cli(["check", database_url, "--schema", schema, "--model", model, "--allow-values", "--yes"])
+    assert code == 0, output
+    proposal = db.execute("SELECT payload, rationale FROM mod.proposals WHERE target = %s AND status = 'proposed' "
+                          "ORDER BY id DESC LIMIT 1", (f"column:{column}",)).fetchone()
+    assert proposal is not None, output
+    assert proposal[0]["categories"][:2] == ["location", "delivery_method"]
+    assert "2 of the 3 values this check found not to belong fit none of the categories" in proposal[1]
+    # The categories in use stay until a person approves the proposal.
+    assert one(db, "SELECT categories FROM mod.semantics WHERE schema_name = %s AND column_name = 'carrier'",
+               schema) == ["customer_name", "country"]

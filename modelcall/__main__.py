@@ -136,8 +136,13 @@ def main(argv: Optional[list[str]] = None) -> None:
     if args.command in one_shot:
         from . import cli
 
+        import psycopg
+
         logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
-        sys.exit(getattr(cli, f"cmd_{args.command}")(args))
+        try:
+            sys.exit(getattr(cli, f"cmd_{args.command}")(args))
+        except psycopg.Error as exc:  # e.g. mod.attach refusing a missing column: one line, not a traceback
+            raise SystemExit(cli.database_error(exc)) from None
 
     if args.command == "sql":
         from .migrate import install_script, tle_install_sql

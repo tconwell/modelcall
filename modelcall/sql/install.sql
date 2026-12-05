@@ -23,3 +23,4 @@
 \ir migrations/0017_rename_to_modelcall.sql
 \ir migrations/0018_routing.sql
 \ir migrations/0019_measured_routing.sql
+\ir migrations/0020_watch_costs_categories.sql
