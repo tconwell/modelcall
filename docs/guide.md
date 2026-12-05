@@ -86,6 +86,7 @@ SELECT mod.attach(
 | `mod.correct(task, source, key, value)` | Fixes one result by hand and records it as an example |
 | `mod.job_status` | Per job: state, pending/running/done/failed/abstained, calls, cache hits, tokens, cost, last error |
 | `mod.backfill(task, source, reprocess)` | Queues rows without a current result (new, changed or failed). `reprocess => true` queues every row |
+| `mod.set_watch(task, source, watch)` | Turns watching on or off for an attachment. Turning it on also queues rows added or changed meanwhile. `modelcall classify --watch` calls it when the column is already attached |
 | `mod.pause(task, source)`, `mod.resume(task, source, budget)` | Stop and restart processing; `resume` can raise a budget that was reached |
 | `mod.detach(task, source)` | Removes the triggers and the queue. Results already written stay |
 
@@ -164,6 +165,7 @@ SELECT mod.judge_value('shop.orders.carrier', 'Store pickup', 'violates', 'deliv
 
 - **Distinct values, not rows.** A million rows with 400 distinct values cost 400 judgments, weighted by row count. Above `max_distinct` the check judges a uniform sample of rows and reports the violation share with a 95% interval.
 - **Verdicts** are `conforms`, `violates` with a category from the approved list, or `unsure` (reported on its own, never folded into either side). The model is told to answer `unsure` for values it does not recognise.
+- **Categories that fit.** Every list ends with `placeholder` and `other`. If a full check puts none of the values that do not belong into the list's own categories, and at least two into `other`, it writes categories from those values and proposes them for review. The list in use stays until a person approves the new one. Categories are kept only for text columns.
 - **Known values never call a model again.** Verdicts are kept in `mod.value_judgments` per definition; a new definition or category list makes them stale and queues a new check.
 - **Reference data first.** `reference => 'carrier'` lets values that resolve in a master-data domain conform without a model.
 - **Context.** `context => ARRAY['ship_country']` judges the value together with neighbouring columns.
@@ -497,5 +499,7 @@ SELECT mod.purge_calls('90 days');                      -- drops old monthly par
 ```
 
 Raw inputs are not stored (only a hash) unless `mod.settings.store_inputs` is `true`. `mod.calls` is partitioned by month; the worker creates the coming months' partitions. `mod.usage` includes agent spend (task `(agent)`).
+
+Costs come from `params.pricing` on the model profile. A call on a profile without prices has no cost, and every total that includes one (`mod.job_status`, `mod.agent_status`, `mod.usage`) shows the cost as unknown (`NULL`) rather than $0. The command line prints `unknown`.
 
 The engine serves `/metrics` in Prometheus format (with the API key as a bearer token): queue depth and lag per attachment, calls, cache hits and spend over 24 hours, cumulative attachment and agent spend, unresolved values and provider batches.
